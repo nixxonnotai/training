@@ -49,7 +49,11 @@ button:disabled{opacity:.6}.vh{position:absolute;clip-path:inset(50%);width:1px;
 .pname{font:700 22px var(--cond);margin:24px 0 8px}.pi{background:var(--plate);padding:8px 8px 12px 14px}.pc{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--soft);margin-top:6px}
 .pc label{display:grid;gap:3px}.step{display:flex;align-items:center;background:var(--bg);border-radius:4px;color:var(--ink)}.step button{background:none;min-height:44px;width:36px;padding:0;font-size:20px}.step b{font:600 20px var(--cond);min-width:20px;text-align:center}
 .goal{width:84px;height:44px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);font:600 18px var(--cond);padding:0 8px}
+html:has(.bar){scroll-padding-top:calc(env(safe-area-inset-top) + 84px)}
+.bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;margin:calc(-18px - env(safe-area-inset-top)) -16px 0;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--deep)}
+.bar div{flex:1;min-width:0}.bar h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar span{font-size:14px;color:var(--soft)}.bar button{flex:none;width:auto;padding:9px 12px}
 @media(min-width:900px){
+.bar{margin:-36px -40px 0;padding:18px 40px}
 body{padding-left:200px}main{max-width:1240px;margin:0 auto;padding:36px 40px 60px}
 nav{inset:0 auto 0 0;width:200px;flex-direction:column;justify-content:flex-start;padding-top:40px;border-top:0;border-right:1px solid var(--deep)}
 nav button{flex:none;max-width:none;text-align:left;padding-left:26px}nav button[aria-current]{box-shadow:inset 6px 0 var(--pin)}
