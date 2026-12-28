@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.0',KEY='training-v1';
+const VERSION='1.1',KEY='training-v1';
 const $=s=>document.querySelector(s),main=$('#main'),sheet=$('#sheet');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -67,8 +67,10 @@ function week(){const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-(m.
   return{n:l.length,a:l.flatMap(s=>s.items.flatMap(i=>i.sets)).filter(x=>x.k==='a').length,t:k?'ab '+day(+a):'Diese Woche'}});
  if(!w.some(x=>x.n))return'';
  return `<h2>Letzte Wochen</h2><table><thead><tr><th>Woche</th><th>Trainings</th><th>Arbeitssätze</th></tr></thead><tbody>${w.map(x=>`<tr><td>${x.t}</td><td>${x.n}</td><td>${x.a}</td></tr>`).join('')}</tbody></table>`}
+const filled=s=>{const a=s.items.flatMap(i=>i.sets);return[a.filter(x=>x.done||x.reps).length,a.length]};
+const progress=s=>{const[n,m]=filled(s);return`${n} von ${m} Sätzen`};
 function vSession(s){
- return `<div class="head"><h1>${esc(s.name)}</h1><button class="bare" data-a="back">Zurück</button></div><p class="soft">${day(s.start)}</p>
+ return `${s.end?`<div class="head"><h1>${esc(s.name)}</h1><button class="bare" data-a="back">Zurück</button></div>`:`<div class="bar"><div><h1>${esc(s.name)}</h1><span id="prog">${progress(s)}</span></div><button class="bare" data-a="back">Zurück</button><button class="main" data-a="finish" aria-label="Training beenden">Beenden</button></div>`}<p class="soft">${day(s.start)}</p>
  <div class="exs">${s.items.map((it,i)=>{const l=last(it.ex,s.start);return `<section class="exc"><div class="head"><h3>${esc(it.ex)}</h3><button data-a="menu" data-i="${i}" aria-label="${esc(it.ex)} ändern">Ändern</button></div>
  <p class="last">${S.ex[it.ex]?`Ziel ${esc(S.ex[it.ex])} Wdh. `:''}${l?`Letztes Mal: ${esc(l.i.sets.filter(x=>x.done&&x.k==='a').map(setTxt).join(', ')||'nur Aufwärmen')}`:'Noch keine Werte.'}${l&&hint(it.ex,l)?' <span class="up">Oberes Ziel geschafft, Gewicht leicht hoch.</span>':''}</p>
  <div class="stack">${it.sets.map((x,n)=>{const g=ghost(s,i,n),d=`data-i="${i}" data-n="${n}"`;return `<div class="set ${x.k}"><button class="kind" data-a="set" ${d} aria-label="Satz ${n+1} ändern">${x.k==='w'?'Warm':'Arbeit'}</button>
@@ -186,7 +188,7 @@ async function sync(){
  }catch(e){msg=typeof e==='number'?WHY[e]||`GitHub meldet Fehler ${e}. Versuch es später noch mal.`:e instanceof TypeError?'Kein Internet. Deine Sätze bleiben gespeichert, gleich später ab.':'Die Datei auf GitHub ist nicht lesbar. Es wurde nichts überschrieben.'}
  syncing=false;paint();toast(msg)}
 function setup(){const y=S.sync||{};show(`<h2>Abgleich einrichten</h2><p>Leg auf GitHub einen eigenen privaten Speicher (Repository) für deine Trainingsdaten an und einen Schlüssel, der nur dafür gilt. Die Schritte stehen in der Anleitung. Trag auf iPhone und Mac dasselbe ein.</p>
- <div class="gap" style="margin-bottom:10px"><label>GitHub-Name<input class="txt" id="yo" autocapitalize="off" autocorrect="off" value="${esc(y.owner)}"></label><label>Name des Speichers<input class="txt" id="yr" autocapitalize="off" autocorrect="off" value="${esc(y.repo||'training-daten')}"></label><label>Schlüssel<input class="txt" id="yk" type="password" autocomplete="off" value="${esc(y.key)}"></label>
+ <div class="gap" style="margin-bottom:10px"><label>Name des Speichers<input class="txt" id="yr" autocomplete="off" autocapitalize="off" autocorrect="off" value="${esc(y.repo||'training-daten')}"></label><label>GitHub-Name<input class="txt" id="yo" autocomplete="username" autocapitalize="off" autocorrect="off" value="${esc(y.owner)}"></label><label>Schlüssel<input class="txt" id="yk" type="password" autocomplete="off" value="${esc(y.key)}"></label>
  <p class="small soft">Der Schlüssel bleibt auf diesem Gerät und steht in keinem Export.</p><button class="main" data-a="ysave">Speichern und abgleichen</button>${S.sync?'<button class="wide bad" data-a="yoff">Verbindung trennen</button>':''}</div>`)}
 
 const A={
@@ -219,10 +221,10 @@ const A={
  pick(d){picker(d.v==='new'?'new':+d.v)},
  choose(d){choose(d.v)},
  create(){const n=$('#newex').value.trim();if(!n){$('#newex').focus();return}if(!Object.hasOwn(S.ex,n))S.ex[n]='';choose(n)},
- finish(){const s=cur(),all=s.items.flatMap(i=>i.sets),ok=all.filter(x=>x.done||x.reps).length;
-  if(!ok){toast('Noch kein Satz eingetragen.');return}
+ finish(){const s=cur(),[ok,total]=filled(s);
+  if(!ok){show(`<h2>Noch kein Satz eingetragen</h2><p>Ohne Sätze gibt es nichts zu speichern. Du kannst weitermachen oder das Training verwerfen.</p><div class="gap" style="margin-bottom:10px"><button class="wide bad" data-a="del">Training verwerfen</button></div>`);return}
   const p=S.plans.find(p=>p.id===s.plan),sig=l=>JSON.stringify(l.map(i=>[i.ex,i.w,i.a])),changed=p&&sig(p.items)!==sig(asPlan(s));
-  show(`<h2>Training beenden</h2><p>${ok} von ${all.length} Sätzen eingetragen.${ok<all.length?' Leere Sätze fallen weg.':''}</p><div class="gap" style="margin-bottom:10px"><button class="main" data-a="end">Beenden und speichern</button>${changed?`<button class="wide" data-a="end" data-v="plan">Speichern und ${esc(p.name)} künftig so machen</button>`:''}</div>`)},
+  show(`<h2>Training beenden</h2><p>${ok} von ${total} Sätzen eingetragen.${ok<total?' Leere Sätze fallen weg.':''}</p><div class="gap" style="margin-bottom:10px"><button class="main" data-a="end">Beenden und speichern</button>${changed?`<button class="wide" data-a="end" data-v="plan">Speichern und ${esc(p.name)} künftig so machen</button>`:''}</div>`)},
  end(d){const s=cur();if(d.v){const p=S.plans.find(p=>p.id===s.plan);p.items=asPlan(s);S.planTs=Date.now()}
   s.items.forEach(i=>i.sets=i.sets.filter(x=>x.done||x.reps).map(x=>({...x,done:true})));s.items=s.items.filter(i=>i.sets.length);s.end=s.mod=Date.now();open=null;save();sheet.close();render();scrollTo(0,0);toast('Training gespeichert')},
  askdel(){show(`<h2>${cur().end?'Training löschen':'Training verwerfen'}?</h2><p>Alle Sätze darin sind dann weg.</p><div class="gap" style="margin-bottom:10px"><button class="wide bad" data-a="del">${cur().end?'Training löschen':'Training verwerfen'}</button></div>`)},
@@ -236,7 +238,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tip]');if(
  if(e.target===sheet){sheet.close();return}const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset)});
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t)$('#tip').textContent=t.dataset.tip});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(!d.f)return;const x=cur().items[d.i].sets[d.n];x[d.f]=num(e.target.value);
- if(x.done&&!x.reps){x.done=false;main.querySelector(`.pin[data-i="${d.i}"][data-n="${d.n}"]`).setAttribute('aria-pressed','false')}touch()});
+ if(x.done&&!x.reps){x.done=false;main.querySelector(`.pin[data-i="${d.i}"][data-n="${d.n}"]`).setAttribute('aria-pressed','false')}touch();const p=$('#prog');if(p)p.textContent=progress(cur())});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.pn){S.plans[d.pn].name=e.target.value.trim()||'Plan';planTouch()}if(d.goal!=null){S.ex[d.goal]=e.target.value.trim().replace(/\s*[-–]\s*/,'–');planTouch();render()}
  if(e.target.id==='exsel'){chartEx=e.target.value;render()}});
 document.addEventListener('focusin',e=>{if(e.target.dataset.f)setTimeout(()=>e.target.select?.(),0)});
