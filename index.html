@@ -6,11 +6,30 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Training">
-<meta name="theme-color" content="#dfe5ea" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#17212a" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#0e0e0e">
 <link rel="stylesheet" href="style.css"></head>
-<body><main id="main"></main>
-<nav id="nav" aria-label="Bereiche"></nav>
-<dialog id="sheet"></dialog><div id="toast" role="status"></div>
+<body>
+<div id="app">
+ <main>
+  <section class="view" id="home">
+   <div class="head"><h1 id="hello"></h1><span id="homeSync"></span></div>
+   <canvas id="orb" role="img" aria-label="Animierter Kreis aus Lichtpunkten"></canvas>
+   <button class="pill" data-a="talk">Mit Claude reden <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+   <div id="homeBody"></div>
+  </section>
+  <section class="view" id="train" hidden></section>
+  <section class="view" id="food" hidden>
+   <div class="top"><div class="head"><h1>Ernährung</h1><button class="chip" data-a="today" id="toToday">Heute</button></div>
+   <p class="soft" id="month" aria-live="polite"></p><div id="weeks"></div></div>
+   <div id="foodBody"></div>
+  </section>
+  <section class="view" id="data" hidden></section>
+ </main>
+ <div id="toast" role="status" hidden></div>
+ <nav id="nav" aria-label="Bereiche"></nav>
+</div>
+<dialog id="sheet"></dialog>
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+<script src="uebungen.js"></script>
+<script src="daten.js"></script>
 <script src="app.js"></script></body></html>
