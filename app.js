@@ -35,8 +35,6 @@ const setTxt=x=>(x.kg?de(x.kg,2)+' kg × ':'')+x.reps+(x.rir!=null?` (RIR ${rirT
 /* Letztes Training mit dieser Übung vor dem Zeitpunkt t */
 function last(ex,t){for(const s of done()){if(s.start>=t)continue;const i=s.items.find(i=>i.ex===ex&&i.sets.some(x=>x.reps));if(i)return{s,sets:i.sets.filter(x=>x.reps)}}}
 function ghost(s,i,n){const l=last(s.items[i].ex,s.start);if(!l)return null;const k=s.items[i].sets[n].k,a=l.sets.filter(x=>x.k===k);return a[s.items[i].sets.slice(0,n).filter(x=>x.k===k).length]||a.at(-1)||null}
-/* Beide Arbeitssätze am oberen Ende des Ziels: Gewicht hoch */
-const hoch=(ex,l)=>{const top=+zielwdh(ex).split('–')[1],a=l.sets.filter(x=>x.k==='a');return top&&a.length>1&&a.every(x=>x.reps>=top)};
 
 /* ---------- Lebensmittel je 100 g: kcal, Protein, Kohlenhydrate, Fett (gerundete Richtwerte) ---------- */
 const FOOD=[['Magerquark',67,12,4,.2,250],['Skyr natur',63,11,4,.2,250],['Haferflocken',370,13,59,7,60],['Banane',90,1.1,20,.3,120],['Heidelbeeren',45,.7,8,.5,100],['Whey-Protein',390,78,7,6,30],['Ei',137,12,1,9.5,60],['Vollkornbrot',215,7.5,39,1.5,50],['Hähnchenbrust, roh',105,23.5,0,1.2,180],['Rinderhack 5 %, roh',125,21,0,4.5,180],['Lachs, roh',200,20,0,13,150],['Thunfisch im eigenen Saft',110,25,0,1,130],['Reis, roh',350,7.5,78,.7,75],['Nudeln, roh',355,12.5,71,1.8,90],['Kartoffeln',73,2,15.5,.1,300],['Brokkoli',34,3,3,.4,200],['Paprika',33,1,6,.4,150],['Olivenöl',884,0,0,100,10],['Hüttenkäse',95,12,3,4,200],['Mandeln',610,24,6,53,25],['Apfel',54,.3,12,.2,150]].map(f=>({n:f[0],u:'g',v:f.slice(1,5).map(x=>x/100),d:f[5]}));
@@ -112,17 +110,22 @@ function vEx(){const p=cur();if(!p?.items[ei]){sheet.close();return}const i=p.it
 let fig=null,laedt=null,figFehler=false;
 const skript=f=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=f;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
 function holFigur(){laedt??=(async()=>{for(const f of['three.min.js','koerper.js','figur.js'])if(!geladen[f]){await skript(f);geladen[f]=1}await new Promise(ok=>setTimeout(ok,60));try{const w=Figur.fertig;if(w)await w}catch(e){}fig=Figur;figFehler=false})().catch(()=>{laedt=null;figFehler=true});return laedt}
-function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return;fig?.stop();
- sheet.querySelectorAll('.punkte button').forEach((x,k)=>x.setAttribute('aria-pressed',k===ansicht));b.className=ansicht?'dreh':'';
+// Übungen mit dem Männchen (bewegung.js) kommen ohne 3D aus, alle anderen zeigen weiter die 3D-Figur
+const inDrei=()=>{const e=EX[cur()?.items[ei]?.ex];return ansicht&&e&&!BEW.da(e)};
+function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return;fig?.stop();BEW.stop();
+ sheet.querySelectorAll('.punkte button').forEach((x,k)=>x.setAttribute('aria-pressed',k===ansicht));b.className=inDrei()?'dreh':'';
  if(!ansicht){b.innerHTML=pic(e.n,'big');return}
+ if(BEW.da(e)){b.innerHTML='';BEW.start(b,e);return}
  if(!fig){b.innerHTML='<p class="soft">Die Figur lädt …</p>';holFigur().then(()=>{if(!ansicht||!sheet.open||!$('#media'))return;if(fig)media();else $('#media').innerHTML='<p class="soft" style="text-align:center">Die Figur ist noch nicht auf dem Gerät.<br>Öffne die App einmal mit Internet.</p>'});return}
  try{fig.lade(e.m,e.g,e);b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';fig.start(b)}
  catch(x){b.innerHTML='<p class="soft">Die Figur lässt sich auf diesem Gerät nicht anzeigen.</p>'}}
+// Vor dem Training gilt der Vorschlag vom letzten Mal, nach dem letzten Arbeitssatz der fürs nächste Mal
+function ratText(p,i,w){if(!zettel&&!heutig(p))return'';const h=i.sets.filter(x=>x.k==='a'),fertig=h.length&&h.every(x=>x.reps),t=fertig?rat(zielwdh(i.ex),i):w?rat(zielwdh(i.ex),w):'';return t&&(fertig?'Nächstes Mal ':'Vorschlag für heute: ')+t}
 /* Reps in Reserve: erscheint unter dem Satz, sobald Wiederholungen drinstehen */
 let rirAuf=null;
 const rirZeile=(s,n)=>!s.reps||s.rir==null&&!zettel&&!heutig(cur())?'':s.rir!=null&&rirAuf!==n?`<button class="rirfest" data-a="rirauf" data-v="${n}">Noch <b>${rirT(s.rir)}</b> sauber drin <u>Ändern</u></button>`:`<span>Reps in Reserve</span>${[0,1,2,3,4,5].map(k=>`<button data-a="rir" data-n="${n}" data-v="${k}" aria-pressed="${s.rir===k}" aria-label="${rirT(k)} Reps in Reserve">${rirT(k)}</button>`).join('')}`;
-function vSets(){const p=cur(),i=p.items[ei],z=zielwdh(i.ex),w=last(i.ex,p.start),a=w?.sets.filter(x=>x.k==='a')||[];
- $('#last').innerHTML=`${z?`Ziel ${esc(z)} Wiederholungen. `:''}${w?`Letztes Mal ${a.map(x=>esc(setTxt(x)).replace(/ /g,'&nbsp;')).join(', ')||'nur aufgewärmt'}.`:'Noch keine Werte.'}${w&&hoch(i.ex,w)?' <b style="color:var(--ok)">Oberes Ziel geschafft, Gewicht leicht hoch.</b>':''}`;
+function vSets(){const p=cur(),i=p.items[ei],z=zielwdh(i.ex),w=last(i.ex,p.start),a=w?.sets.filter(x=>x.k==='a')||[],rt=ratText(p,i,w);
+ $('#last').innerHTML=`${z?`Ziel ${esc(z)} Wiederholungen. `:''}${w?`Letztes Mal ${a.map(x=>esc(setTxt(x)).replace(/ /g,'&nbsp;')).join(', ')||'nur aufgewärmt'}.`:'Noch keine Werte.'}${rt?` <b style="color:var(--ok)">${rt}</b>`:''}`;
  $('#sets').innerHTML=i.sets.map((s,n)=>{const g=ghost(p,ei,n),no=i.sets.slice(0,n+1).filter(x=>x.k===s.k).length,nm=s.k==='w'?'Aufwärmsatz '+no:'Satz '+no;return`<div class="sw"><button class="del" data-a="delset" data-v="${n}" aria-label="${nm} löschen">Löschen</button><div class="fore set ${s.k}"><span>${s.k==='w'?'Warm':'Satz '+no}</span><label class="fld"><input id="kg${n}" data-n="${n}" data-f="kg" inputmode="decimal" autocomplete="off" aria-label="${nm}, Kilo" value="${de(s.kg,2)}" placeholder="${g?de(g.kg,2):''}"><span>kg</span></label><label class="fld"><input id="reps${n}" data-n="${n}" data-f="reps" inputmode="numeric" autocomplete="off" aria-label="${nm}, Wiederholungen" value="${de(s.reps)}" placeholder="${g?g.reps:''}"><span>Wdh.</span></label><button class="tick" data-a="done" data-v="${n}" aria-pressed="${s.done}" aria-label="${nm} fertig">${I('tick')}</button></div></div>${s.k==='a'?`<div class="rir" id="rir${n}">${rirZeile(s,n)}</div>`:''}`}).join('')+
  `<div class="duo zwei"><button class="wide" data-a="addset" data-v="w">${I('plus')}Aufwärmsatz</button><button class="wide" data-a="addset" data-v="a">${I('plus')}Arbeitssatz</button></div>`}
 /* Übung wählen: beim Tauschen ist der Hauptmuskel schon als Filter gesetzt */
@@ -315,13 +318,13 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.id==='q'){q=t.value;hits()}if(t.id==='menge'){pick.m=num(t.value);vier()}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(e.target.id==='pname'){S.plans[planEdit].name=e.target.value.trim()||'Plan';planTouch();render()}if(d.goal!=null){S.ex[d.goal]=e.target.value.trim().replace(/\s*[-–]\s*/,'–');planTouch()}if(e.target.id==='usel')A.ueb(e.target.value);
  if(e.target.id!=='rfoto'||!e.target.files[0])return;const im=new Image(),u=URL.createObjectURL(e.target.files[0]);im.onload=()=>{if(JSON.stringify(J).length>25e5){toast('Der Platz für Fotos ist voll. Lösche erst ein altes Foto.');return}const k=Math.min(1,560/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);rz.bild=c.toDataURL('image/jpeg',.65);URL.revokeObjectURL(u);neuRez()};im.onerror=()=>toast('Dieses Bild lässt sich nicht öffnen.');im.src=u});
-sheet.addEventListener('close',()=>{fig?.stop();$('#app').append(tEl);if(tab==='train')render()});
+sheet.addEventListener('close',()=>{fig?.stop();BEW.stop();$('#app').append(tEl);if(tab==='train')render()});
 
 /* ---------- Wischen: nach links löscht, bei der Figur dreht es ---------- */
 let zug=null,zog=false;const WEG=92;
 document.addEventListener('pointerdown',e=>{zog=false;const pk=e.target.closest('.punkte'),m=e.target.closest('#media')||pk,s=e.target.closest('.sw .fore');
  document.querySelectorAll('.fore.auf2').forEach(x=>{if(x!==s&&!e.target.closest('.del')){x.classList.remove('auf2');x.style.transform=''}});
- if(m){zug={art:ansicht&&!pk?'dreh':'blatt',x:e.clientX,y:e.clientY};if(ansicht&&!pk)m.setPointerCapture(e.pointerId)}
+ if(m){zug={art:inDrei()&&!pk?'dreh':'blatt',x:e.clientX,y:e.clientY};if(inDrei()&&!pk)m.setPointerCapture(e.pointerId)}
  else if(s)zug={art:'sw',el:s,x:e.clientX,y:e.clientY,ab:s.classList.contains('auf2')?-WEG:0,los:false}});
 document.addEventListener('pointermove',e=>{if(!zug)return;const dx=e.clientX-zug.x,dy=e.clientY-zug.y;
  if(zug.art==='dreh'){fig?.dreh(dx,dy);zug.x=e.clientX;zug.y=e.clientY;$('.hint')?.remove();return}
