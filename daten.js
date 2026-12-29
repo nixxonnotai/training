@@ -1,6 +1,6 @@
 'use strict';
 // Speichern, Zusammenführen und Abgleich. S = Training (Format wie Version 1.x), J = Tagebuch (Ernährung, Messwerte, Ziele).
-const VERSION='2.1',KEY='training-v1',KEYJ='training-tagebuch-1';
+const VERSION='2.2',KEY='training-v1',KEYJ='training-tagebuch-1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{v=String(v??'').trim().replace(',','.');const n=Number(v);return v===''||!isFinite(n)||n<0?null:n};
 const iso=d=>new Date(d).toLocaleDateString('sv');
@@ -45,6 +45,15 @@ const bildVon=d=>{const r=eintraege(d);for(const k in r)r[k]=JSON.stringify(r[k]
 let stand=bildVon(J);
 const schreibJ=()=>{try{localStorage.setItem(KEYJ,JSON.stringify(J));return true}catch(e){hinweis(VOLL);return false}};
 function saveJ(){const n=bildVon(J),t=Date.now();for(const k of new Set([...Object.keys(n),...Object.keys(stand)]))if(n[k]!==stand[k])J.mods[k]=t;stand=n;return schreibJ()}
+
+/* Vorschlag fürs Gewicht aus Wiederholungen und Reps in Reserve der Arbeitssätze mit dem höchsten Gewicht */
+function rat(ziel,l){const z=ziel.split('–').map(Number),a=l.sets.filter(x=>x.k==='a'&&x.reps),kg=Math.max(0,...a.map(x=>x.kg||0));if(!a.length||!z[0]||!z[1])return'';
+ const o=a.filter(x=>(x.kg||0)===kg),r=o.filter(x=>x.rir!=null),frei=r.length?r.reduce((s,x)=>s+x.rir,0)/r.length:null,wdh=o.reduce((s,x)=>s+x.reps,0)/o.length,st=kg<20?1:2.5,neu=k=>k.toLocaleString('de-DE',{maximumFractionDigits:2})+'&nbsp;kg';
+ const voll9=o.every(x=>x.reps>=z[1]),leicht=frei!=null&&frei>=3&&wdh>=z[0];
+ if(!kg)return voll9||leicht?'etwas schwerer.':'';
+ if(voll9||leicht){const n=frei!=null&&frei>=4.5&&r.length===o.length?2:1;return`${neu(st*n)} mehr, also ${neu(kg+st*n)}.`}
+ if(wdh<z[0]&&!(frei>=2))return kg>st?`${neu(st)} weniger, also ${neu(kg-st)}.`:'';
+ return`wieder ${neu(kg)}${frei>=2?', aber näher ans Limit':', gern eine Wiederholung mehr'}.`}
 
 /* ---------- Prüfen und Zusammenführen ---------- */
 const zahl=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:null;
