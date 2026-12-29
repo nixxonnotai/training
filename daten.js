@@ -1,6 +1,6 @@
 'use strict';
 // Speichern, Zusammenführen und Abgleich. S = Training (Format wie Version 1.x), J = Tagebuch (Ernährung, Messwerte, Ziele).
-const VERSION='2.0',KEY='training-v1',KEYJ='training-tagebuch-1';
+const VERSION='2.1',KEY='training-v1',KEYJ='training-tagebuch-1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{v=String(v??'').trim().replace(',','.');const n=Number(v);return v===''||!isFinite(n)||n<0?null:n};
 const iso=d=>new Date(d).toLocaleDateString('sv');
@@ -11,8 +11,8 @@ let hinweis=()=>{};
 function seed(){
  const H=['Hip Thrust Maschine','Hip Thrust Multipresse','Glute Kickback'],SCH=['Face Pulls am Kabel','Hintere Schulter einarmig am Kabel','Kurzhantelrudern auf der Schrägbank'],R=['Rudern eng, brustgestützte Maschine','Kabelrudern eng, sitzend','Kurzhantelrudern einarmig'],SE=['Seitheben Maschine','Seitheben Kabel','Seitheben Kabel einarmig, hinterm Rücken','Schulterdrücken Maschine'],BI=['Hammer Curls','Bizeps-Curls Schrägbank'];
  const ex={},add=(r,...n)=>n.forEach(x=>ex[x]=r);
- add('8–12','Beinbeuger sitzend',...H.slice(0,2),...BI,'Latziehen breit',...R,SE[3]);add('6–10','Hackenschmidt','Schrägbankdrücken Multipresse');
- add('10–15','Glute Kickback','Adduktion','Wadenheben','Beinstrecker',...SE.slice(0,3),'Flys Brust','Trizeps über Kopf');add('12–15',...SCH);
+ add('5–9','Beinbeuger sitzend',...H.slice(0,2),...BI,'Latziehen breit',...R,SE[3]);add('5–9','Hackenschmidt','Schrägbankdrücken Multipresse');
+ add('5–9','Glute Kickback','Adduktion','Wadenheben','Beinstrecker',...SE.slice(0,3),'Flys Brust','Trizeps über Kopf');add('5–9',...SCH);
  const p=(id,name,l)=>({id,name,items:l.map(e=>({ex:e,w:e==='Hackenschmidt'?2:1,a:2}))});
  return{v:1,ex,planTs:0,sessions:[],lastExport:0,plans:[
  p('bein','Beintag',['Beinbeuger sitzend','Hackenschmidt',SCH[0],H[0],'Adduktion','Wadenheben','Beinstrecker','Hammer Curls']),
@@ -22,6 +22,9 @@ const lade=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 // Vor dem ersten Start von 2.0 bleibt der alte Stand unverändert als Sicherung liegen
 try{const alt=localStorage.getItem(KEY);if(alt&&!localStorage.getItem(KEY+'-sicherung-1.1'))localStorage.setItem(KEY+'-sicherung-1.1',alt)}catch(e){}
 let S=lade(KEY);if(!S||!Array.isArray(S.sessions))S=seed();
+// 2.1: Die alten Vorgaben für Wiederholungen werden zu 5–9, selbst eingetragene Ziele bleiben
+const ZIEL='5–9',neuesZiel=v=>['6–10','8–12','10–15','12–15'].includes(v)?ZIEL:v;
+if(!S.ziel59){for(const k in S.ex)S.ex[k]=neuesZiel(S.ex[k]);S.ziel59=true}
 S.deleted??={};S.lastSync??=0;S.lastExport??=0;S.sync??=null;S.planTs??=0;
 const voll=s=>s.items.some(i=>i.sets.some(x=>x.reps));
 const heutig=s=>iso(s.start)===heute()||Date.now()-s.end<4*36e5;
@@ -45,9 +48,10 @@ function saveJ(){const n=bildVon(J),t=Date.now();for(const k of new Set([...Obje
 
 /* ---------- Prüfen und Zusammenführen ---------- */
 const zahl=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:null;
+const rirVon=x=>x.k!=='w'&&Number.isInteger(x.rir)&&x.rir>=0&&x.rir<=5?{rir:x.rir}:{}; // 5 heißt 5 oder mehr
 function clean(s){ // nur bekannte Felder aus fremder Datei übernehmen
  if(!s||typeof s.id!=='string'||!zahl(s.start)||!zahl(s.end)||!Array.isArray(s.items))throw 0;
- return{id:s.id,plan:String(s.plan||''),name:String(s.name||'Training'),start:s.start,end:s.end,mod:zahl(s.mod)||s.end,items:s.items.map(i=>({ex:String(i.ex),sets:i.sets.map(x=>({k:x.k==='w'?'w':'a',kg:zahl(x.kg),reps:zahl(x.reps),done:true})).filter(x=>x.reps)}))}}
+ return{id:s.id,plan:String(s.plan||''),name:String(s.name||'Training'),start:s.start,end:s.end,mod:zahl(s.mod)||s.end,items:s.items.map(i=>({ex:String(i.ex),sets:i.sets.map(x=>({k:x.k==='w'?'w':'a',kg:zahl(x.kg),reps:zahl(x.reps),done:true,...rirVon(x)})).filter(x=>x.reps)}))}}
 function merge(d){ // erst alles prüfen, dann übernehmen; liefert Zahl der Änderungen
  if(d?.app!=='training')throw Error('format');const inc=d.sessions.map(clean);let c=0;
  const plans=(d.plans||[]).map(p=>({id:String(p.id),name:String(p.name),items:p.items.map(i=>({ex:String(i.ex),w:Math.min(+i.w||0,20),a:Math.min(+i.a||0,20)}))}));
@@ -55,7 +59,7 @@ function merge(d){ // erst alles prüfen, dann übernehmen; liefert Zahl der Än
  for(const s of inc){const i=S.sessions.findIndex(x=>x.id===s.id);if(i<0){if(!S.deleted[s.id]){S.sessions.push(s);c++}}else if(s.mod>(S.sessions[i].mod||0)){S.sessions[i]=s;c++}}
  const n=S.sessions.length;S.sessions=S.sessions.filter(s=>!S.deleted[s.id]);c+=n-S.sessions.length;
  const newer=plans.length&&(+d.planTs||0)>S.planTs;
- for(const[k,v]of Object.entries(d.ex||{}))if(newer||!Object.hasOwn(S.ex,k))S.ex[k]=String(v);
+ for(const[k,v]of Object.entries(d.ex||{}))if(newer||!Object.hasOwn(S.ex,k))S.ex[k]=d.ziel59?String(v):neuesZiel(String(v));
  if(newer){S.plans=plans;S.planTs=+d.planTs;c++}
  save();return c}
 const vier4=v=>[0,1,2,3].map(k=>zahl(v?.[k])||0);
@@ -77,8 +81,8 @@ function mergeJ(d){
  stand=bildVon(J);schreibJ();return neu.length}
 const fertig=s=>s.end&&voll(s);
 const done=()=>S.sessions.filter(fertig).sort((a,b)=>b.start-a.start);
-const sauber=s=>({id:s.id,plan:s.plan,name:s.name,start:s.start,end:s.end,mod:s.mod||s.end,items:s.items.map(i=>({ex:i.ex,sets:i.sets.filter(x=>x.reps).map(x=>({k:x.k,kg:x.kg,reps:x.reps,done:true}))})).filter(i=>i.sets.length)});
-const paketS=()=>({app:'training',v:1,exportiert:new Date().toISOString(),legende:'sets.k: w=Aufwärmsatz, a=Arbeitssatz; kg; reps',ex:S.ex,plans:S.plans,planTs:S.planTs,deleted:S.deleted,sessions:done().map(s=>({datum:iso(s.start),...sauber(s)}))});
+const sauber=s=>({id:s.id,plan:s.plan,name:s.name,start:s.start,end:s.end,mod:s.mod||s.end,items:s.items.map(i=>({ex:i.ex,sets:i.sets.filter(x=>x.reps).map(x=>({k:x.k,kg:x.kg,reps:x.reps,done:true,...rirVon(x)}))})).filter(i=>i.sets.length)});
+const paketS=()=>({app:'training',v:1,ziel59:true,exportiert:new Date().toISOString(),legende:'sets.k: w=Aufwärmsatz, a=Arbeitssatz; kg; reps; rir = saubere Wiederholungen, die noch gegangen wären, 5 = 5 oder mehr',ex:S.ex,plans:S.plans,planTs:S.planTs,deleted:S.deleted,sessions:done().map(s=>({datum:iso(s.start),...sauber(s)}))});
 const paketJ=()=>({app:'training-tagebuch',v:1,exportiert:new Date().toISOString(),legende:'tage: Frühstück, Mittagessen, Abendessen, Snack; v = kcal, Protein, Kohlenhydrate, Fett je Gramm oder Portion; m = Menge',...Object.fromEntries([...Object.values(FELD),...Object.values(LISTE),'ziel','update','mods'].map(k=>[k,J[k]]))});
 const exportText=()=>JSON.stringify({...paketS(),tagebuch:paketJ()});
 function importText(t){const d=JSON.parse(t);let c=merge(d);if(d.tagebuch)c+=mergeJ(d.tagebuch);return c}

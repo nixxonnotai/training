@@ -25,11 +25,13 @@ function zeichne(){document.querySelectorAll('svg[data-b]:empty').forEach(s=>{co
  const i=Math.floor(BNR.indexOf(s.dataset.b)/22);geladen[i]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=`bilder${i}.js`;e.onload=ok;e.onerror=()=>{delete geladen[i];e.remove();no()};document.head.append(e)}).then(zeichne,()=>{})})}
 const zeichnen=new MutationObserver(zeichne);zeichnen.observe(document.body,{childList:true,subtree:true});
 const mus=k=>k&&(MUSKEL[k.h[0]]||MUSKEL[k.l[0]]);
-const auto=k=>k.s.length>1||/po|la/.test(k.h)?'8–12':'10–15',zielwdh=n=>S.ex[n]||(EX[n]&&!Object.hasOwn(S.ex,n)?auto(EX[n]):'');
+// Ausdauer und Halteübungen haben kein Ziel in Wiederholungen
+const OHNE=/^(lauf|rudern|stepper|cross|fahrrad|ski|seile|plank|seitst|hohl|kletter)$/,zielwdh=n=>S.ex[n]||(EX[n]&&!Object.hasOwn(S.ex,n)&&!OHNE.test(EX[n].m)?ZIEL:'');
 const blank=k=>({k,kg:null,reps:null,done:false});
 const mk=(ex,w=1,a=2)=>({ex,sets:[...Array(w).fill('w'),...Array(a).fill('a')].map(blank)});
 const cnt=(n,a,b)=>n+' '+(n===1?a:b);
-const setTxt=x=>(x.kg?de(x.kg,2)+' kg × ':'')+x.reps;
+const rirT=n=>n>4?'5+':String(n);
+const setTxt=x=>(x.kg?de(x.kg,2)+' kg × ':'')+x.reps+(x.rir!=null?` (RIR ${rirT(x.rir)})`:'');
 /* Letztes Training mit dieser Übung vor dem Zeitpunkt t */
 function last(ex,t){for(const s of done()){if(s.start>=t)continue;const i=s.items.find(i=>i.ex===ex&&i.sets.some(x=>x.reps));if(i)return{s,sets:i.sets.filter(x=>x.reps)}}}
 function ghost(s,i,n){const l=last(s.items[i].ex,s.start);if(!l)return null;const k=s.items[i].sets[n].k,a=l.sets.filter(x=>x.k===k);return a[s.items[i].sets.slice(0,n).filter(x=>x.k===k).length]||a.at(-1)||null}
@@ -69,7 +71,7 @@ function render(){
  ({home:vHome,train:planEdit!==null?vPlan:cur()?vTrain:vPlans,food:vFood,data:vData})[tab]();
 }
 function karten(){const l=done().find(s=>S.plans.some(p=>p.id===s.plan))?.plan,i=S.plans.findIndex(p=>p.id===l),r=S.plans.slice(i+1).concat(S.plans.slice(0,i+1)),off=S.plans.filter(p=>{const h=heuteVon(p.id);if(!h)return 0;const x=info(h.items);return x.ok&&x.ok<x.s&&Date.now()-h.end<4*36e5});
- return[...new Set([...off,...r])].map(p=>{const h=heuteVon(p.id),x=info(h?h.items:p.items.map(i=>mk(i.ex,i.w,i.a)));return`<button class="card slide" data-a="plan" data-v="${esc(p.id)}"><span><b>${esc(p.name)}</b><span class="meta"><span>${I('clock')}ca. ${x.min} Min</span><span>${I('list')}${cnt(x.n,'Übung','Übungen')}</span>${x.ok?`<span style="color:var(--ok)">${I('tick')}Heute ${x.ok} von ${x.s} Sätzen</span>`:''}</span></span><span class="round">${I('right')}</span></button>`}).join('')}
+ return[...new Set([...off,...r])].map(p=>{const h=heuteVon(p.id),x=info(h?h.items:p.items.map(i=>mk(i.ex,i.w,i.a)));return`<button class="card slide" data-a="plan" data-v="${esc(p.id)}"><span><b>${esc(p.name)}</b><span class="meta"><span>${I('clock')}ca. ${x.min} Min</span><span>${I('list')}${cnt(x.n,'Übung','Übungen')}</span>${x.ok?`<span style="color:var(--${x.ok<x.s?'train':'ok'})">${I('tick')}Heute ${x.ok} von ${x.s} Sätzen</span>`:''}</span></span><span class="round">${I('right')}</span></button>`}).join('')}
 function raster(t,on){const h=heute(),l=[...Array(30)].map((_,i)=>on(shift(h,i-29))),n=l.filter(Boolean).length;return`<div class="card"><h3>${t}</h3><p class="soft small">Letzte 30 Tage</p><div class="days" aria-hidden="true">${l.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</div><p class="small">${n} von 30 Tagen</p></div>`}
 const phone=/iPhone|iPad/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 function vHome(){
@@ -92,18 +94,18 @@ function vPlan(){planEdit=Math.min(planEdit,S.plans.length-1);const p=S.plans[pl
  $('#train').innerHTML=`<div class="head"><button class="round" data-a="plans" aria-label="Zurück">${I('left')}</button><h1>Pläne ändern</h1></div>
  <div class="row" style="margin-top:12px">${S.plans.map((q,i)=>`<button class="chip" data-a="pedit" data-v="${i}" aria-pressed="${i===planEdit}">${esc(q.name)}</button>`).join('')}<button class="chip" data-a="pnew">${I('plus')}Neuer Plan</button></div>
  <label class="l">Name<input class="inp" id="pname" maxlength="40" autocomplete="off" value="${esc(p.name)}"></label><p class="soft small" style="margin:8px 0 12px">Änderungen gelten ab dem nächsten Training.</p>
- <div class="gitter">${p.items.map((it,i)=>`<div class="card planex"><div class="head"><h3 style="flex:1">${esc(it.ex)}</h3></div><div class="drei3">${st(i,'w',it.w,'Aufwärmen')}${st(i,'a',it.a,'Arbeit')}<label class="stepper zielf"><input data-goal="${esc(it.ex)}" maxlength="9" autocomplete="off" placeholder="8–12" value="${esc(zielwdh(it.ex))}"><span>Ziel Wdh.</span></label></div>
+ <div class="gitter">${p.items.map((it,i)=>`<div class="card planex"><div class="head"><h3 style="flex:1">${esc(it.ex)}</h3></div><div class="drei3">${st(i,'w',it.w,'Aufwärmen')}${st(i,'a',it.a,'Arbeit')}<label class="stepper zielf"><input data-goal="${esc(it.ex)}" maxlength="9" autocomplete="off" placeholder="5–9" value="${esc(zielwdh(it.ex))}"><span>Ziel Wdh.</span></label></div>
  <div class="werk"><button class="round" data-a="pmove" data-i="${i}" data-v="-1" aria-label="Nach oben" ${i?'':'disabled'}>${I('up')}</button><button class="round" data-a="pmove" data-i="${i}" data-v="1" aria-label="Nach unten" ${i<p.items.length-1?'':'disabled'}>${I('down')}</button><button class="round" data-a="pswap" data-v="${i}" aria-label="Tauschen">${I('swap')}</button><button class="round" data-a="prm" data-v="${i}" aria-label="Entfernen">${I('weg')}</button></div></div>`).join('')}</div>
  <button class="wide" data-a="pswap" data-v="-1">${I('plus')}Übung hinzufügen</button>${S.plans.length>1?`<button class="wide rot" data-a="pdel">${I('weg')}Plan löschen</button>`:''}`}
 function vTrain(){const p=cur(),x=info(p.items),l=done().find(s=>s.plan===p.plan&&s.start<p.start),pl=S.plans.find(q=>q.id===p.plan),h=!!zettel||heutig(p),anders=pl&&h&&JSON.stringify(asPlan(p))!==JSON.stringify(pl.items.map(i=>({ex:i.ex,w:i.w,a:i.a})));
  $('#train').innerHTML=`<div class="head"><button class="round" data-a="plans" aria-label="Zurück">${I('left')}</button><h1 style="text-align:center;padding-right:56px">${esc(p.name)}</h1></div>
  <div class="row" style="margin-top:12px;margin-bottom:18px">${h?`<span class="chip">${I('clock')}ca. ${x.min} Minuten</span>`:`<span class="chip">${I('cal')}${wann(p.start)}</span>`}<span class="chip">${I('tick')}${x.ok} von ${x.s} Sätzen</span>${h&&l?`<span class="chip">${I('cal')}Zuletzt ${wann(l.start)}</span>`:''}</div>
  <div class="gitter eng2">${p.items.map((i,n)=>{const e=EX[i.ex],w=last(i.ex,p.start)?.sets.filter(s=>s.k==='a').at(-1),ok=i.sets.filter(s=>s.reps).length,a=i.sets.filter(s=>s.k==='a').length,full=ok&&ok===i.sets.length;
- return`<div class="card ex"><button data-a="ex" data-v="${n}">${pic(i.ex)}<span class="txt"><span>${e?mus(e):'Eigene Übung'}</span><h3>${esc(i.ex)}</h3><span class="${full?'full':''}">${full?'Alle Sätze eingetragen':ok?`${ok} von ${i.sets.length} Sätzen`:`${a} ${a===1?'Satz':'Sätze'}${w?.kg?` × ${de(w.kg,2)} kg`:''}`}</span></span></button><button class="round" data-a="swap" data-v="${n}" aria-label="${esc(i.ex)} tauschen">${I('swap')}</button></div>`}).join('')}</div>
+ return`<div class="sw exw"><button class="del" data-a="exdel" data-v="${n}" aria-label="${esc(i.ex)} löschen">Löschen</button><div class="card ex fore"><button data-a="ex" data-v="${n}">${pic(i.ex)}<span class="txt"><span>${e?mus(e):'Eigene Übung'}</span><h3>${esc(i.ex)}</h3><span class="${full?'full':ok?'halb':''}">${full?'Alle Sätze eingetragen':ok?`${ok} von ${i.sets.length} Sätzen`:`${a} ${a===1?'Satz':'Sätze'}${w?.kg?` × ${de(w.kg,2)} kg`:''}`}</span></span></button><button class="round" data-a="swap" data-v="${n}" aria-label="${esc(i.ex)} tauschen">${I('swap')}</button></div></div>`}).join('')}</div>
  <button class="wide" data-a="swap" data-v="-1">${I('plus')}Übung hinzufügen</button>${anders?`<button class="wide" data-a="merkplan">${esc(pl.name)} künftig immer so</button>`:''}${zettel?'':`<button class="wide rot" data-a="tdel">${I('weg')}Dieses Training löschen</button>`}`}
 function vEx(){const p=cur();if(!p?.items[ei]){sheet.close();return}const i=p.items[ei],e=EX[i.ex],bl=(v,n,ic,aus)=>`<button class="round" data-a="${v}" aria-label="${n}" ${aus?'disabled':''}>${I(ic)}</button>`;
  const leg=e?[['h','var(--m1)','Hauptmuskel'],['s','var(--m2)','Stark beteiligt'],['l','var(--m3)','Leicht beteiligt']].filter(([k])=>e[k].length).map(([k,c,n])=>`<span><i style="background:${c}"></i>${n}: ${e[k].map(x=>MUSKEL[x]).join(', ')}</span>`).join(''):'';
- show(i.ex,`${e?`<div id="media"></div><div class="seg drei">${['Bild','Seite','Bewegung'].map((n,k)=>`<button data-a="blick" data-v="${k}">${n}</button>`).join('')}</div><div class="leg">${leg}</div>`:''}<p class="soft" id="last"></p><div id="sets"></div>
+ show(i.ex,`${e?`<div id="media"></div><div class="punkte" role="group" aria-label="Ansicht">${['Bild','Bewegung'].map((n,k)=>`<button data-a="blick" data-v="${k}" aria-label="${n}"><i></i></button>`).join('')}</div><div class="leg">${leg}</div>`:''}<p class="soft" id="last"></p><div id="sets"></div>
  <div class="nav2"><button class="round" data-a="goex" data-v="-1" aria-label="Vorige Übung" ${ei?'':'disabled'}>${I('left')}</button><span class="soft">Übung ${ei+1} von ${p.items.length}</span><button class="round" data-a="goex" data-v="1" aria-label="Nächste Übung" ${ei<p.items.length-1?'':'disabled'}>${I('next')}</button></div>
  <div class="nav2 werk2"><span class="soft">Reihenfolge ändern oder entfernen</span>${bl('exup','Übung nach oben schieben','up',!ei)}${bl('exdown','Übung nach unten schieben','down',ei>=p.items.length-1)}${bl('exweg','Übung entfernen','weg')}</div>`);if(e)media();vSets()}
 /* Die 3D-Figur lädt erst, wenn sie gebraucht wird. Klappt das nicht, bleibt der Rest der App benutzbar. */
@@ -111,20 +113,23 @@ let fig=null,laedt=null,figFehler=false;
 const skript=f=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=f;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
 function holFigur(){laedt??=(async()=>{for(const f of['three.min.js','koerper.js','figur.js'])if(!geladen[f]){await skript(f);geladen[f]=1}await new Promise(ok=>setTimeout(ok,60));try{const w=Figur.fertig;if(w)await w}catch(e){}fig=Figur;figFehler=false})().catch(()=>{laedt=null;figFehler=true});return laedt}
 function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return;fig?.stop();
- sheet.querySelectorAll('.drei button').forEach((x,k)=>x.setAttribute('aria-pressed',k===ansicht));b.className=ansicht===2?'dreh':'';
+ sheet.querySelectorAll('.punkte button').forEach((x,k)=>x.setAttribute('aria-pressed',k===ansicht));b.className=ansicht?'dreh':'';
  if(!ansicht){b.innerHTML=pic(e.n,'big');return}
  if(!fig){b.innerHTML='<p class="soft">Die Figur lädt …</p>';holFigur().then(()=>{if(!ansicht||!sheet.open||!$('#media'))return;if(fig)media();else $('#media').innerHTML='<p class="soft" style="text-align:center">Die Figur ist noch nicht auf dem Gerät.<br>Öffne die App einmal mit Internet.</p>'});return}
- try{fig.lade(e.m,e.g,e);if(ansicht===1)b.innerHTML=`<img class="big" alt="${esc(e.n)} von der Seite" src="${e.m==='addukt'?fig.foto(b.clientWidth,b.clientHeight,0,.45,.5):fig.foto(b.clientWidth,b.clientHeight)}">`;else{b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';fig.start(b)}}
+ try{fig.lade(e.m,e.g,e);b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';fig.start(b)}
  catch(x){b.innerHTML='<p class="soft">Die Figur lässt sich auf diesem Gerät nicht anzeigen.</p>'}}
+/* Reps in Reserve: erscheint unter dem Satz, sobald Wiederholungen drinstehen */
+let rirAuf=null;
+const rirZeile=(s,n)=>!s.reps||s.rir==null&&!zettel&&!heutig(cur())?'':s.rir!=null&&rirAuf!==n?`<button class="rirfest" data-a="rirauf" data-v="${n}">Noch <b>${rirT(s.rir)}</b> sauber drin <u>Ändern</u></button>`:`<span>Reps in Reserve</span>${[0,1,2,3,4,5].map(k=>`<button data-a="rir" data-n="${n}" data-v="${k}" aria-pressed="${s.rir===k}" aria-label="${rirT(k)} Reps in Reserve">${rirT(k)}</button>`).join('')}`;
 function vSets(){const p=cur(),i=p.items[ei],z=zielwdh(i.ex),w=last(i.ex,p.start),a=w?.sets.filter(x=>x.k==='a')||[];
  $('#last').innerHTML=`${z?`Ziel ${esc(z)} Wiederholungen. `:''}${w?`Letztes Mal ${a.map(x=>esc(setTxt(x)).replace(/ /g,'&nbsp;')).join(', ')||'nur aufgewärmt'}.`:'Noch keine Werte.'}${w&&hoch(i.ex,w)?' <b style="color:var(--ok)">Oberes Ziel geschafft, Gewicht leicht hoch.</b>':''}`;
- $('#sets').innerHTML=i.sets.map((s,n)=>{const g=ghost(p,ei,n),no=i.sets.slice(0,n+1).filter(x=>x.k===s.k).length,nm=s.k==='w'?'Aufwärmsatz '+no:'Satz '+no;return`<div class="sw"><button class="del" data-a="delset" data-v="${n}" aria-label="${nm} löschen">Löschen</button><div class="fore set ${s.k}"><span>${s.k==='w'?'Warm':'Satz '+no}</span><label class="fld"><input id="kg${n}" data-n="${n}" data-f="kg" inputmode="decimal" autocomplete="off" aria-label="${nm}, Kilo" value="${de(s.kg,2)}" placeholder="${g?de(g.kg,2):''}"><span>kg</span></label><label class="fld"><input id="reps${n}" data-n="${n}" data-f="reps" inputmode="numeric" autocomplete="off" aria-label="${nm}, Wiederholungen" value="${de(s.reps)}" placeholder="${g?g.reps:''}"><span>Wdh.</span></label><button class="tick" data-a="done" data-v="${n}" aria-pressed="${s.done}" aria-label="${nm} fertig">${I('tick')}</button></div></div>`}).join('')+
+ $('#sets').innerHTML=i.sets.map((s,n)=>{const g=ghost(p,ei,n),no=i.sets.slice(0,n+1).filter(x=>x.k===s.k).length,nm=s.k==='w'?'Aufwärmsatz '+no:'Satz '+no;return`<div class="sw"><button class="del" data-a="delset" data-v="${n}" aria-label="${nm} löschen">Löschen</button><div class="fore set ${s.k}"><span>${s.k==='w'?'Warm':'Satz '+no}</span><label class="fld"><input id="kg${n}" data-n="${n}" data-f="kg" inputmode="decimal" autocomplete="off" aria-label="${nm}, Kilo" value="${de(s.kg,2)}" placeholder="${g?de(g.kg,2):''}"><span>kg</span></label><label class="fld"><input id="reps${n}" data-n="${n}" data-f="reps" inputmode="numeric" autocomplete="off" aria-label="${nm}, Wiederholungen" value="${de(s.reps)}" placeholder="${g?g.reps:''}"><span>Wdh.</span></label><button class="tick" data-a="done" data-v="${n}" aria-pressed="${s.done}" aria-label="${nm} fertig">${I('tick')}</button></div></div>${s.k==='a'?`<div class="rir" id="rir${n}">${rirZeile(s,n)}</div>`:''}`}).join('')+
  `<div class="duo zwei"><button class="wide" data-a="addset" data-v="w">${I('plus')}Aufwärmsatz</button><button class="wide" data-a="addset" data-v="a">${I('plus')}Arbeitssatz</button></div>`}
 /* Übung wählen: beim Tauschen ist der Hauptmuskel schon als Filter gesetzt */
 const liste=()=>planEdit!==null?S.plans[planEdit].items:cur().items;
 function vPick(){const old=swapAt<0?null:liste()[swapAt].ex;show(old?old+' tauschen':'Übung hinzufügen',`<input class="inp" id="uq" type="search" placeholder="Unter ${KATALOG.length} Übungen suchen" aria-label="Übung suchen" autocomplete="off" value="${esc(q)}"><div class="row filt" role="group" aria-label="Muskel">${['',...Object.keys(MUSKEL)].map(k=>`<button class="chip" data-a="filt" data-v="${k}" aria-pressed="${filter===k}">${k?MUSKEL[k]:'Alle'}</button>`).join('')}</div><div class="list" id="ulist"></div>`);ulist();sheet.querySelector('.filt [aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'})}
 function ulist(){const old=swapAt<0?null:liste()[swapAt].ex,eig=Object.keys(S.ex).filter(n=>!EX[n]&&n!==old&&n.toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>a.localeCompare(b,'de')),o=EX[old],w=q.trim().toLowerCase(),l=KATALOG.filter(k=>k.n!==old&&w.split(/\s+/).every(x=>(k.n+' '+[...k.h,...k.s].map(m=>MUSKEL[m]).join(' ')).toLowerCase().includes(x)));
- const b=k=>`<button data-a="take" data-v="${esc(k.n)}">${klein(k)}<span>${esc(k.n)}<small>${mus(k)}</small></span></button>`,teil=(t,x)=>x.length?`<h2>${t}</h2>${x.map(b).join('')}`:'';
+ const b=k=>`<button class="${filter&&k.h.includes(filter)?'passt':filter?'neben':''}" data-a="take" data-v="${esc(k.n)}">${klein(k)}<span>${esc(k.n)}<small>${mus(k)}</small></span></button>`,teil=(t,x)=>x.length?`<h2>${t}</h2>${x.map(b).join('')}`:'';
  // ähnlichste zuerst: gleiche Haupt- und Nebenmuskeln
  const nah=k=>o?k.h.filter(m=>o.h.includes(m)).length*3-k.h.filter(m=>!o.h.includes(m)).length*2+k.s.filter(m=>o.s.includes(m)).length:0;
  // und gemischt: erst je eine Übung pro Bewegungsart, dann die Varianten davon
@@ -235,9 +240,10 @@ const A={
  plan(v){const h=heuteVon(v);planEdit=null;if(h){sid=h.id;zettel=null}else{sid=null;zettel=ausPlan(S.plans.find(p=>p.id===v))}tab='train';render();$('#train').scrollTop=0;orbLauf()},
  open(v){sid=v;zettel=null;render();$('#train').scrollTop=0},alleT(){alleT=!alleT;render()},
  plans(){zettel=null;sid=null;planEdit=null;render();$('#train').scrollTop=0},
- ex(v){ei=+v;vEx()},goex(v){ei+=+v;vEx()},
+ ex(v){rirAuf=null;ei=+v;vEx()},goex(v){rirAuf=null;ei+=+v;vEx()},
  exup(){A.exmove(-1)},exdown(){A.exmove(1)},exmove(d){const l=cur().items;[l[ei],l[ei+d]]=[l[ei+d],l[ei]];ei+=d;if(!zettel)touch();vEx();toast(`Jetzt an Stelle ${ei+1}`)},
  exweg(){merk();cur().items.splice(ei,1);if(!zettel)touch();sheet.close();render();toast('Übung entfernt',1)},
+ exdel(v){merk();cur().items.splice(v,1);if(!zettel)touch();render();toast('Übung gelöscht',1)},
  tdel(){merk();S.deleted[sid]=Date.now();S.sessions=S.sessions.filter(s=>s.id!==sid);sid=null;save();render();toast('Training gelöscht',1)},
  merkplan(){merk();const s=cur(),p=S.plans.find(p=>p.id===s.plan);p.items=asPlan(s);planTouch();render();toast('Plan geändert',1)},
  pedit(v){planEdit=+v;render();$('#train').scrollTop=0},
@@ -249,8 +255,9 @@ const A={
  pswap(v){A.swap(v)},
  blick(v){ansicht=+v;media()},
  done(v){const c=cur(),s=c.items[ei].sets[v];if(s.done)s.done=false;else{const g=ghost(c,ei,+v);s.kg??=g?.kg??null;s.reps||=g?.reps??null;if(!s.reps){toast('Trag erst die Wiederholungen ein.');$('#reps'+v).focus();return}s.done=true}touch();vSets()},
+ rir(v,d){const s=cur().items[ei].sets[d.n];rirAuf=null;if(s.rir===+v)delete s.rir;else s.rir=+v;touch();vSets()},rirauf(v){rirAuf=+v;vSets()},
  addset(v){const l=cur().items[ei].sets,s=blank(v);if(v==='w'){const n=l.findIndex(x=>x.k==='a');l.splice(n<0?l.length:n,0,s)}else l.push(s);if(!zettel)touch();vSets()},
- delset(v){merk();cur().items[ei].sets.splice(v,1);if(!zettel)touch();vSets();toast('Satz gelöscht',1)},
+ delset(v){rirAuf=null;merk();cur().items[ei].sets.splice(v,1);if(!zettel)touch();vSets();toast('Satz gelöscht',1)},
  delitem(v,d){merk();schreib()[d.m].splice(v,1);saveJ();vFood();toast('Entfernt',1)},
  klapp(v){offen=offen===+v?null:+v;vFood()},
  swap(v){swapAt=+v;q='';const k=swapAt<0?null:EX[liste()[swapAt].ex];filter=k?.h[0]||k?.l[0]||'';vPick()},
@@ -302,7 +309,7 @@ async kopie(){const ab=shift(heute(),-14),f=(o,u)=>Object.keys(o).filter(k=>k>ab
 };
 document.addEventListener('click',e=>{if(zog){zog=false;return}if(e.target===sheet){sheet.close();return}const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b.dataset)});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
- if(d.f){const s=cur().items[ei].sets[d.n];s[d.f]=num(t.value);if(s.done&&!s.reps){s.done=false;sheet.querySelector(`.tick[data-v="${d.n}"]`).setAttribute('aria-pressed','false')}undoTo=null;tEl.hidden=true;if(zettel&&s[d.f]==null)return;touch()}
+ if(d.f){const s=cur().items[ei].sets[d.n];s[d.f]=num(t.value);if(s.done&&!s.reps){s.done=false;sheet.querySelector(`.tick[data-v="${d.n}"]`).setAttribute('aria-pressed','false')}undoTo=null;tEl.hidden=true;if(zettel&&s[d.f]==null)return;touch();const r=$('#rir'+d.n);if(r&&d.f==='reps'&&!s.reps!==!r.innerHTML)r.innerHTML=rirZeile(s,+d.n)}
  if(t.id==='ztext')pruef();if(t.id==='uq'){q=t.value;ulist()}if(t.id==='rn')rz.n=t.value;if(t.id==='rtx')rz.tx=t.value;if(/^rw\d$/.test(t.id)){rz.w[t.id[2]]=num(t.value);$('#rnw').innerHTML=kranzbild(rwerte())}
  if(t.id==='rzeile'){const v=zahlen(t.value),n=t.value.match(/^\s*(?:Gericht:?\s*)?([^,:\d]{2,60}),/i);if(v.some(x=>x!=null)){rz.w=v;if(n)rz.n=n[1].trim();[0,1,2,3].forEach(k=>$('#rw'+k).value=de(v[k]));$('#rn').value=rz.n;$('#rnw').innerHTML=kranzbild(rwerte())}}
  if(t.id==='q'){q=t.value;hits()}if(t.id==='menge'){pick.m=num(t.value);vier()}});
@@ -312,16 +319,16 @@ sheet.addEventListener('close',()=>{fig?.stop();$('#app').append(tEl);if(tab==='
 
 /* ---------- Wischen: nach links löscht, bei der Figur dreht es ---------- */
 let zug=null,zog=false;const WEG=92;
-document.addEventListener('pointerdown',e=>{zog=false;const m=e.target.closest('#media'),s=e.target.closest('.sw .fore');
+document.addEventListener('pointerdown',e=>{zog=false;const pk=e.target.closest('.punkte'),m=e.target.closest('#media')||pk,s=e.target.closest('.sw .fore');
  document.querySelectorAll('.fore.auf2').forEach(x=>{if(x!==s&&!e.target.closest('.del')){x.classList.remove('auf2');x.style.transform=''}});
- if(m){zug={art:ansicht===2?'dreh':'blatt',x:e.clientX,y:e.clientY};if(ansicht===2)m.setPointerCapture(e.pointerId)}
+ if(m){zug={art:ansicht&&!pk?'dreh':'blatt',x:e.clientX,y:e.clientY};if(ansicht&&!pk)m.setPointerCapture(e.pointerId)}
  else if(s)zug={art:'sw',el:s,x:e.clientX,y:e.clientY,ab:s.classList.contains('auf2')?-WEG:0,los:false}});
 document.addEventListener('pointermove',e=>{if(!zug)return;const dx=e.clientX-zug.x,dy=e.clientY-zug.y;
  if(zug.art==='dreh'){fig?.dreh(dx,dy);zug.x=e.clientX;zug.y=e.clientY;$('.hint')?.remove();return}
  if(zug.art==='sw'){if(!zug.los){if(Math.abs(dx)<9)return;if(Math.abs(dy)>Math.abs(dx)){zug=null;return}zug.los=true;zug.el.setPointerCapture?.(e.pointerId);document.activeElement?.blur?.();zug.el.style.transition='none'}
   zug.pos=Math.min(0,zug.ab+dx);zug.el.style.transform=`translateX(${zug.pos}px)`}});
 document.addEventListener('pointerup',e=>{const z=zug;zug=null;if(!z)return;
- if(z.art==='blatt'){const dx=e.clientX-z.x;if(Math.abs(dx)>40){ansicht=Math.max(0,Math.min(2,ansicht+(dx<0?1:-1)));media()}return}
+ if(z.art==='blatt'){const dx=e.clientX-z.x;if(Math.abs(dx)>30){zog=true;setTimeout(()=>zog=false,60);ansicht=dx<0?1:0;media()}return}
  if(z.art!=='sw'||!z.los)return;zog=true;setTimeout(()=>zog=false,60);z.el.style.transition='';const del=z.el.parentElement.querySelector('.del');
  if(z.pos<-z.el.offsetWidth*.6){A[del.dataset.a](del.dataset.v,del.dataset);return}
  const o=z.pos<-WEG/2;z.el.classList.toggle('auf2',o);z.el.style.transform=o?`translateX(-${WEG}px)`:''});
