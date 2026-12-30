@@ -1,6 +1,6 @@
 'use strict';
 // Speichern, Zusammenführen und Abgleich. S = Training (Format wie Version 1.x), J = Tagebuch (Ernährung, Messwerte, Ziele).
-const VERSION='2.5',KEY='training-v1',KEYJ='training-tagebuch-1';
+const VERSION='2.6',KEY='training-v1',KEYJ='training-tagebuch-1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{v=String(v??'').trim().replace(',','.');const n=Number(v);return v===''||!isFinite(n)||n<0?null:n};
 const iso=d=>new Date(d).toLocaleDateString('sv');

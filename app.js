@@ -112,10 +112,13 @@ const skript=f=>new Promise((ok,no)=>{const e=document.createElement('script');e
 function holFigur(){laedt??=(async()=>{for(const f of['three.min.js','koerper.js','figur.js'])if(!geladen[f]){await skript(f);geladen[f]=1}await new Promise(ok=>setTimeout(ok,60));try{const w=Figur.fertig;if(w)await w}catch(e){}fig=Figur;figFehler=false})().catch(()=>{laedt=null;figFehler=true});return laedt}
 // Übungen mit dem Männchen (bewegung.js) kommen ohne 3D aus, alle anderen zeigen weiter die 3D-Figur
 const inDrei=()=>{const e=EX[cur()?.items[ei]?.ex];return ansicht&&e&&!BEW.da(e)};
-function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return;fig?.stop();BEW.stop();
+function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return;fig?.stop();BEW.stop();BEW3.stop();
  sheet.querySelectorAll('.punkte button').forEach((x,k)=>x.setAttribute('aria-pressed',k===ansicht));b.className=inDrei()?'dreh':'';
  if(!ansicht){b.innerHTML=pic(e.n,'big');return}
- if(BEW.da(e)){b.innerHTML='';BEW.start(b,e);return}
+ if(BEW.da(e)){b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';
+  // Drehbare Fassung, wenn es sie gibt und das Gerät 3D kann, sonst flach
+  if(BEW3.da(e)&&BEW3.start(b,e,BEW.da(e).k,()=>$('.hint')?.remove())){b.className='dreh';return}
+  b.innerHTML='';BEW.start(b,e);return}
  if(!fig){b.innerHTML='<p class="soft">Die Figur lädt …</p>';holFigur().then(()=>{if(!ansicht||!sheet.open||!$('#media'))return;if(fig)media();else $('#media').innerHTML='<p class="soft" style="text-align:center">Die Figur ist noch nicht auf dem Gerät.<br>Öffne die App einmal mit Internet.</p>'});return}
  try{fig.lade(e.m,e.g,e);b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';fig.start(b)}
  catch(x){b.innerHTML='<p class="soft">Die Figur lässt sich auf diesem Gerät nicht anzeigen.</p>'}}
@@ -238,7 +241,7 @@ function lies(t){const v=zahlen(t),ph=t.match(/Phase:?\s*([\p{L} -]{2,24})/u);
  const tg=t.match(/in (\d{1,2}) Tagen/);
  return v.some(x=>x==null)||v[0]<1000||v[0]>6000||v.slice(1).some(x=>x>900)?null:{v,phase:art3(ph?.[1])||ph?.[1].trim()||art3(t)||phase(J.ziel),tage:tg?Math.min(30,Math.max(3,+tg[1])):J.update.tage}}
 function pruef(){const t=$('#ztext').value,o=$('#zneu');neu=lies(t);o.innerHTML=neu?`<p style="margin-top:14px">Erkannt${neu.phase?`: <b>${esc(neu.phase)}</b>`:''}, nächstes Update in ${neu.tage} Tagen</p>${zielText(neu)}<button class="wide lead" data-a="zielok">Übernehmen</button>`:t.trim()?'<p class="soft" style="margin-top:14px">Darin finde ich keine vollständigen Ziele. Kopier die ganze Zeile aus dem Chat.</p>':''}
-function show(t,h){const neu=!sheet.open;$('#app').append(tEl);fig?.stop();sheet.innerHTML=`<div class="head"><h3>${esc(t)}</h3><button class="round" data-a="close" aria-label="Schließen">${I('x')}</button></div>${h}`;if(neu)sheet.showModal();sheet.scrollTop=0}
+function show(t,h){const neu=!sheet.open;$('#app').append(tEl);fig?.stop();BEW3.stop();sheet.innerHTML=`<div class="head"><h3>${esc(t)}</h3><button class="round" data-a="close" aria-label="Schließen">${I('x')}</button></div>${h}`;if(neu)sheet.showModal();sheet.scrollTop=0}
 
 /* ---------- Aktionen ---------- */
 const male2=()=>{if(cur()===undefined&&sid)sid=null;if(!sheet.open&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))render()};
@@ -322,12 +325,13 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.id==='q'){q=t.value;hits()}if(t.id==='menge'){pick.m=num(t.value);vier()}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(e.target.id==='pname'){S.plans[planEdit].name=e.target.value.trim()||'Plan';planTouch();render()}if(d.goal!=null){S.ex[d.goal]=e.target.value.trim().replace(/\s*[-–]\s*/,'–');planTouch()}if(e.target.id==='usel')A.ueb(e.target.value);
  if(e.target.id!=='rfoto'||!e.target.files[0])return;const im=new Image(),u=URL.createObjectURL(e.target.files[0]);im.onload=()=>{if(JSON.stringify(J).length>25e5){toast('Der Platz für Fotos ist voll. Lösche erst ein altes Foto.');return}const k=Math.min(1,560/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);rz.bild=c.toDataURL('image/jpeg',.65);URL.revokeObjectURL(u);neuRez()};im.onerror=()=>toast('Dieses Bild lässt sich nicht öffnen.');im.src=u});
-sheet.addEventListener('close',()=>{fig?.stop();BEW.stop();$('#app').append(tEl);if(tab==='train')render()});
+sheet.addEventListener('close',()=>{fig?.stop();BEW.stop();BEW3.stop();$('#app').append(tEl);if(tab==='train')render()});
 
 /* ---------- Wischen: nach links löscht, bei der Figur dreht es ---------- */
 let zug=null,zog=false;const WEG=92;
 document.addEventListener('pointerdown',e=>{zog=false;const pk=e.target.closest('.punkte'),m=e.target.closest('#media')||pk,s=e.target.closest('.sw .fore');
  document.querySelectorAll('.fore.auf2').forEach(x=>{if(x!==s&&!e.target.closest('.del')){x.classList.remove('auf2');x.style.transform=''}});
+ if(m&&!pk&&BEW3.an())return;
  if(m){zug={art:inDrei()&&!pk?'dreh':'blatt',x:e.clientX,y:e.clientY};if(inDrei()&&!pk)m.setPointerCapture(e.pointerId)}
  else if(s)zug={art:'sw',el:s,x:e.clientX,y:e.clientY,ab:s.classList.contains('auf2')?-WEG:0,los:false}});
 document.addEventListener('pointermove',e=>{if(!zug)return;const dx=e.clientX-zug.x,dy=e.clientY-zug.y;

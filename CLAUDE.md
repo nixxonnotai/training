@@ -18,6 +18,7 @@ Suchen so: `git grep -n "Wort" -- app.js daten.js bewegung.js puppe.js uebungen.
 - `daten.js`: Speichern, Export, Zusammenführen, Abgleich über GitHub, Gewichtsvorschlag (`rat`). `S` = Trainings und Pläne, `J` = Tagebuch mit Ernährung, Messwerten und Zielen.
 - `uebungen.js`: Übungskatalog, eine Zeile je Übung, Format steht oben in der Datei.
 - `bewegung.js`: Bewegungen des Männchens und Geräte. `puppe.js`: das Männchen selbst.
+- `bewegung3d.js`: drehbare Bewegungen mit Gerät im Raum, bisher für die Übungen aus dem Standardplan. Schlüssel wie in `bewegung.js`; was fehlt oder ohne WebGL läuft, zeigt die App flach. `figur3d.js`: das drehbare Männchen und das Zeichnen, Umrisse und Striche aus `puppe.js`.
 - `style.css`, `index.html`, `sw.js` (Offline-Speicher)
 
 ## Bei jeder Änderung
