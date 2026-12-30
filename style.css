@@ -80,7 +80,7 @@ img.pic,img.big{object-fit:contain;display:block}svg.pic,svg.big{color:#fff}
 .day b{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:500;color:var(--ink)}
 .day.now b{border:1px solid #6b6b6b}.day[aria-current] b{background:var(--ink);color:#111;font-weight:600}
 .day::after{content:"";width:5px;height:5px;border-radius:50%}.day.has::after{background:var(--p)}
-.sum{padding:20px 16px;display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;text-align:center}
+.sum{position:relative;padding:20px 16px;display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;text-align:center}
 .sum b{display:block;font-size:21px}.gauge{position:relative;height:142px}.gauge svg{width:160px;height:160px}.gauge div{position:absolute;inset:52px 0 auto}.gauge b{font-size:28px;line-height:1.15}
 .bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px;font-size:14px}
 .bar{height:8px;border-radius:4px;background:#4a4a4a;margin:6px 0;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
@@ -91,7 +91,7 @@ img.pic,img.big{object-fit:contain;display:block}svg.pic,svg.big{color:#fff}
 .link{min-height:44px;margin-left:66px;color:var(--soft);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .sub{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}.sub h2{margin:0 0 0 16px}
 .badge{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--p);background:#252b12;color:#d5ea7d;font-size:14px;font-weight:600}
-button.badge{min-height:44px;border-radius:14px}
+.badge.ziel{text-transform:uppercase;letter-spacing:.04em;font-size:13px}.mehr{position:absolute;top:4px;right:4px;z-index:1;width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.viel{color:var(--p)}.sum .wide{grid-column:1/-1}
 .kurve{padding:18px;margin-bottom:12px}.kurve .line{display:flex;align-items:center;justify-content:space-between;gap:12px}.kurve .line b{font-size:21px}
 .kurve>svg{width:100%;height:170px;margin-top:10px;touch-action:pan-y}.kurve text{fill:var(--soft);font-size:13px}
 summary{min-height:44px;display:flex;align-items:center;color:var(--soft);font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
