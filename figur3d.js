@@ -86,8 +86,9 @@ function tusche(haupt,mit){const k=document.createElement('canvas');k.width=k.he
 const FE=13;
 function netz(){const N0={gruppe:0},T=[];let nV=0,nI=0;const idx=[];let D=null;
  // Gitter mit n Zeilen und m Spalten; f(i,j) gibt den Punkt
- function gitter(n,m,farbe,uv,f,opt={}){const t={...opt,o:nV,n,m,f,farbe,uv,i0:idx.length,gr:N0.gruppe};T.push(t);const P=f(),k=n>>1,a=P(k,0),ma=[0,0,0];for(let j=0;j<m-1;j++)for(let i=0;i<3;i++)ma[i]+=P(k,j)[i]/(m-1);
-  const du=sub(P(Math.min(n-1,k+1),0),P(Math.max(0,k-1),0)),dj=sub(P(k,1),P(k,m-2)),nn=kreuz(du,dj),r=sub(a,ma);t.v=nn[0]*r[0]+nn[1]*r[1]+nn[2]*r[2]<0?-1:1;
+ function gitter(n,m,farbe,uv,f,opt={}){const t={...opt,o:nV,n,m,f,farbe,uv,i0:idx.length,gr:N0.gruppe};T.push(t);const P=f(),q3=[0,(m-1)>>2,(m-1)>>1,(m-1)*3>>2];let wahl=0;
+  // Wo ist außen? Neun Schnitte stimmen ab, weil ein stark gebeugtes Gelenk innen überlappt
+  for(let h=1;h<10;h++){const k=Math.min(n-2,Math.max(1,Math.round(h/10*(n-1)))),ma=[0,0,0];for(let j=0;j<m-1;j++){const x=P(k,j);for(let i=0;i<3;i++)ma[i]+=x[i]/(m-1)}for(const j of q3){const du=sub(P(k+1,j),P(k-1,j)),dj=sub(P(k,j+1),P(k,j?j-1:m-2)),nn=kreuz(du,dj),r=sub(P(k,j),ma);wahl+=Math.sign(nn[0]*r[0]+nn[1]*r[1]+nn[2]*r[2])}}t.v=wahl<0?-1:1;
   // y wird beim Schreiben gespiegelt, das dreht den Umlauf
   for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const q=nV+i*m+j,x=[q,q+1,q+m,q+1,q+m+1,q+m];if(t.v<0)x.reverse();idx.push(...x)}nV+=n*m;t.i1=idx.length;return t}
  function rechne(t){const{n,m,o,v}=t,P=t.f(),p=new Float32Array(n*m*3);for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.set(P(i,j),(i*m+j)*3);
