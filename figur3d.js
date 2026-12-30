@@ -97,7 +97,7 @@ function netz(){const N0={gruppe:0},T=[];let nV=0,nI=0;const idx=[];let D=null;
    if(l<1e-4){const e=i?g(i-1,j):g(i+1,j),mm=[0,0,0];for(let s=0;s<m-1;s++){const h=i?g(i-1,s):g(i+1,s);for(let r=0;r<3;r++)mm[r]+=p[h+r]/(m-1)}const q=g(i,j);x=(p[q]-mm[0])*v;y=(p[q+1]-mm[1])*v;z=(p[q+2]-mm[2])*v;l=Math.hypot(x,y,z)||1}
    if(P.n){const e=P.n(i,j);x=e[0]*v;y=e[1]*v;z=e[2]*v;l=1}
    const w=(o+i*m+j)*FE,q=g(i,j);D[w]=p[q];D[w+1]=520-p[q+1];D[w+2]=p[q+2];D[w+3]=x/l*v;D[w+4]=-y/l*v;D[w+5]=z/l*v}}
- function fest(){D=new Float32Array(nV*FE);for(const t of T){const c=hex(t.farbe[0]);for(let i=0;i<t.n;i++)for(let j=0;j<t.m;j++){const w=(t.o+i*t.m+j)*FE,[a,b]=t.uv?t.uv(i,j):[.998,.998];D[w+6]=a;D[w+7]=b;D.set(c,w+8);D[w+11]=t.farbe[1];D[w+12]=t.rand??1}rechne(t)}const g=[0,1].map(k=>T.filter(t=>t.gr===k).flatMap(t=>idx.slice(t.i0,t.i1)));return{D,idx:new Uint32Array(g.flat()),T,gruppen:[[0,g[0].length],[g[0].length,g[1].length]]}}
+ function fest(){D=new Float32Array(nV*FE);for(const t of T){const c=hex(t.farbe[0]);for(let i=0;i<t.n;i++)for(let j=0;j<t.m;j++){const w=(t.o+i*t.m+j)*FE,[a,b]=t.uv?t.uv(i,j):[.998,.998];D[w+6]=a;D[w+7]=b;D.set(c,w+8);D[w+11]=t.farbe[1];D[w+12]=t.rand??1}rechne(t)}const g=[0,1,2].map(k=>T.filter(t=>t.gr===k).flatMap(t=>idx.slice(t.i0,t.i1)));return{D,idx:new Uint32Array(g.flat()),T,gruppen:[[0,g[0].length],[g[0].length,g[1].length],[g[0].length+g[1].length,g[2].length]]}}
  return Object.assign(N0,{gitter,rechne,fest,T})}
 
 /* ---------- Bauteile ---------- */
@@ -128,11 +128,16 @@ function werk(N){
 // Bein: H Hüfte, a Richtung, th Kniebeugung, psi = Bein nach außen gedreht, sp = wie weit die Knie auseinandergehen
 function beinKarte(H,b,s=1){const k=150,B=26,ds=1.25,m=[],{a,th,psi=0,sp=.04}=b,cp=Math.cos(psi*R),si=Math.sin(psi*R);let x=0,y=H[1];const w=u=>(a+th*Math.max(0,Math.min(1,(u-k+B)/(2*B))))*R;for(let i=0;i<=300;i++){m.push([x,y]);const q=w((i+.5)*ds);x+=Math.cos(q)*ds;y+=Math.sin(q)*ds}
  const f=(u,v,z)=>{const q=w(u);let X,Y;if(u<=0){X=Math.cos(a*R)*u;Y=H[1]+Math.sin(a*R)*u}else{const i=Math.min(299,Math.floor(u/ds)),t=u/ds-i;X=mi(m[i][0],m[i+1][0],t);Y=mi(m[i][1],m[i+1][1],t)}X+=Math.sin(q)*v;z+=Math.max(0,Math.min(u,150))*sp;return[H[0]+X*cp-z*si,Y-Math.cos(q)*v,s*(26+X*si+z*cp)]};f.w=w;return f}
-function fussKarte(H,b,s){const g=beinKarte(H,{...b},1),q=g.w(284)+b.fu*R,{psi=0,sp=.04}=b,cp=Math.cos(psi*R),si=Math.sin(psi*R),o=g(284,0,0);return(v,u,z)=>{const v2=v-(v>40?(v-40)/34*Math.max(0,z+4)*.75:0),X=Math.cos(q)*u+Math.sin(q)*v2,Y=Math.sin(q)*u-Math.cos(q)*v2;return[o[0]+X*cp-z*si,o[1]+Y,s*(o[2]+X*si+z*cp)]}}
+// Bein mit festem Knöchel im Raum: A = [x,y,z], kn = Knie zeigt so viele Grad nach außen, q = Neigung der Sohle (90 = flach), fy = Fuß nach außen gedreht
+function beinFest(H,b,s=1){const l1=150,l2=136,B=26,n=300,ds=1.25,h=[H[0],H[1],26],v=sub(b.A,h),d=Math.max(70,Math.min(l1+l2-1,Math.hypot(...v))),r=norm(v),kn=(b.kn??8)*R,ho=b.ho||0,po=[Math.cos(kn)*Math.cos(ho*R),-Math.sin(ho*R),Math.sin(kn)*Math.cos(ho*R)],q=norm(add(po,r,-(po[0]*r[0]+po[1]*r[1]+po[2]*r[2]))),c=(l1*l1+d*d-l2*l2)/(2*l1*d),K=add(add(h,r,l1*c),q,l1*Math.sqrt(Math.max(0,1-c*c))),d1=norm(sub(K,h)),d2=norm(sub(add(h,r,d),K)),vo=norm(add(q,d1,-(q[0]*d1[0]+q[1]*d1[1]+q[2]*d1[2]))),o=kreuz(d1,vo).map(x=>-x),be=Math.acos(Math.max(-1,Math.min(1,d1[0]*d2[0]+d1[1]*d2[1]+d1[2]*d2[2])));
+ const w=u=>be*Math.max(0,Math.min(1,(u-l1+B)/(2*B))),dir=a=>add(d1.map(x=>x*Math.cos(a)),vo,-Math.sin(a)),fr=a=>add(vo.map(x=>x*Math.cos(a)),d1,Math.sin(a)),m=[];let p=h;for(let i=0;i<=n;i++){m.push(p);p=add(p,dir(w((i+.5)*ds)),ds)}
+ const g=(u,x,z)=>{const a=w(u);let c;if(u<=0)c=add(h,d1,u);else{const i=Math.min(n-1,Math.floor(u/ds)),t=u/ds-i;c=[0,1,2].map(k=>mi(m[i][k],m[i+1][k],t))}const q=add(add(c,fr(a),x),o,z);return[q[0],q[1],q[2]*s]};g.fuss=[m[Math.round(284/ds)]];return g}
+function fussKarte(H,b,s){if(b.A){const g=beinFest(H,b,1),o=g(284,0,0),y=(b.fy??(b.kn??8))*R,q=(b.q??90)*R,F=[Math.cos(y),0,Math.sin(y)],U=[F[0]*Math.cos(q),Math.sin(q),F[2]*Math.cos(q)],V=[F[0]*Math.sin(q),-Math.cos(q),F[2]*Math.sin(q)],Z=[-Math.sin(y),0,Math.cos(y)];return(v,u,z)=>{const v2=v-(v>40?(v-40)/34*Math.max(0,z+4)*.75:0),p=add(add(add(o,U,u),V,v2),Z,z);return[p[0],p[1],p[2]*s]}}
+ const g=beinKarte(H,{...b},1),q=g.w(284)+b.fu*R,{psi=0,sp=.04}=b,cp=Math.cos(psi*R),si=Math.sin(psi*R),o=g(284,0,0);return(v,u,z)=>{const v2=v-(v>40?(v-40)/34*Math.max(0,z+4)*.75:0),X=Math.cos(q)*u+Math.sin(q)*v2,Y=Math.sin(q)*u-Math.cos(q)*v2;return[o[0]+X*cp-z*si,o[1]+Y,s*(o[2]+X*si+z*cp)]}}
 // Knöchel steht fest: Winkel für Hüfte und Knie; q = Richtung der Fußsohle, 90 = flach
 function beinZu(H,A,q=90,x={}){const dx=A[0]-H[0],dy=A[1]-H[1],l1=150,l2=136,cp=Math.cos((x.psi||0)*R),X=dx/cp,d=Math.min(l1+l2-1.5,Math.hypot(X,dy)),z=Math.atan2(dy,X),al=Math.acos((l1*l1+d*d-l2*l2)/(2*l1*d)),be=Math.acos((l1*l1+l2*l2-d*d)/(2*l1*l2)),a=(z-al)/R,th=180-be/R;return{a,th,fu:q-a-th,...x}}
 // Arm {S,E,G,o,tw}: o = Außenseite, tw = Drehung des Unterarms
-function armKarte(A,s=1){const{S,E,G,o,tw}=A,d1=norm(sub(E,S)),d2=norm(sub(G,E)),l1=100,b=20,n=160,ds=248/n,m=[],dir=u=>{const t=Math.max(0,Math.min(1,(u-l1+b)/(2*b))),w=t*A.beuge,f=kreuz(d1,o);return norm(add([0,0,0].map((_,i)=>d1[i]*Math.cos(w)),f,Math.sin(w)))};let p=S;for(let i=0;i<=n;i++){m.push(p);p=add(p,dir((i+.5)*ds),ds)}
+function armKarte(A,s=1){const{S,E,G,o,tw}=A,d1=norm(sub(E,S)),d2=norm(sub(G,E)),l1=100,b=20,n=160,ds=248/n,m=[],dir=u=>{const t=Math.max(0,Math.min(1,(u-l1+b)/(2*b))),w=t*A.beuge+(A.hk||0)*R*Math.max(0,Math.min(1,(u-180)/16)),f=kreuz(d1,o);return norm(add([0,0,0].map((_,i)=>d1[i]*Math.cos(w)),f,Math.sin(w)))};let p=S;for(let i=0;i<=n;i++){m.push(p);p=add(p,dir((i+.5)*ds),ds)}
  return(u,v,z)=>{const i=Math.max(0,Math.min(n-1,Math.floor(u/ds))),t=u/ds-i,c=[0,1,2].map(k=>mi(m[i][k],m[i+1][k],t)),d=dir(u),f=kreuz(d,o),h=Math.max(0,Math.min(1,(u-106)/72)),w=tw*h*h*(3-2*h),cw=Math.cos(w),sw=Math.sin(w),q=add(add(c,f,v*cw-z*sw),o,v*sw+z*cw);return[q[0],q[1],q[2]*s]}}
 // Aus Schulter, Ellbogen und Richtung des Unterarms; griff = wohin der Daumen auf der Stange zeigt
 function armAus(S,E,dir,pol,griff){const d1=norm(sub(E,S)),d2=norm(dir),E2=add(S,d1,100);let f=add(d2,d1,-(d2[0]*d1[0]+d2[1]*d1[1]+d2[2]*d1[2]));const l=Math.hypot(...f);if(l<.12||pol){f=pol.map(x=>-x);f=add(f,d1,-(f[0]*d1[0]+f[1]*d1[1]+f[2]*d1[2]))}
@@ -140,16 +145,21 @@ function armAus(S,E,dir,pol,griff){const d1=norm(sub(E,S)),d2=norm(dir),E2=add(S
  return{S,E:E2,G:add(E2,d2,88),o,tw,beuge:Math.max(0,beuge)}}
 // Hand greift den Punkt T; pol = wohin der Ellbogen zeigt
 function armZu(S,T,pol,griff){const l1=100,l2=110,v=sub(T,S),d=Math.max(18,Math.min(l1+l2-.5,Math.hypot(...v))),n=norm(v),c=(l1*l1+d*d-l2*l2)/(2*l1*d),q=norm(add(pol,n,-(pol[0]*n[0]+pol[1]*n[1]+pol[2]*n[2]))),E=add(add(S,n,l1*c),q,l1*Math.sqrt(Math.max(0,1-c*c)));return armAus(S,E,sub(add(S,n,d),E),q,griff)}
-const rumpfKarte=(H,L)=>{const s=Math.sin(L*R),k=Math.cos(L*R);return(y,x,z)=>[H[0]+x*k-y*s,H[1]-x*s-y*k,z]};
+// Rumpf: L = Neigung (negativ = nach vorn), kr = eingerollt, neig = zur Seite, dr = gedreht (nach rechts)
+function rumpfKarte(H,L,x){if(!x||!(x.kr||x.neig||x.dr)){const s=Math.sin(L*R),k=Math.cos(L*R);return(y,x,z)=>[H[0]+x*k-y*s,H[1]-x*s-y*k,z]}
+ const{kr=0,neig=0,dr=0}=x,t=(y,a,b)=>Math.max(0,Math.min(1,(y-a)/(b-a))),ax=y=>{const l=(L-kr*t(y,5,125))*R,n=neig*t(y,15,105)*R,u=[-Math.sin(l),-Math.cos(l),0],v=[Math.cos(l),-Math.sin(l),0];return{u:[u[0]*Math.cos(n),u[1]*Math.cos(n),Math.sin(n)],v,s:[-u[0]*Math.sin(n),-u[1]*Math.sin(n),Math.cos(n)]}},m=[];let p=[H[0],H[1],0];for(let i=0;i<=70;i++){m.push(p);p=add(p,ax(i*2+1).u,2)}
+ return(y,x,z)=>{const i=Math.max(0,Math.min(70,y/2)),i0=Math.min(69,Math.floor(i)),a=ax(y),c=[0,1,2].map(k=>mi(m[i0][k],m[i0+1][k],i-i0)),d=dr*t(y,15,110)*R,X=x*Math.cos(d)-z*Math.sin(d),Z=z*Math.cos(d)+x*Math.sin(d);return add(add(add(c,a.u,y-i*2),a.v,X),a.s,Z)}}
+// Alle Körperteile einer Haltung; p.welt dreht oder verschiebt den ganzen Körper
+function karten(p){if(p.k)return p.k;const w=p.welt,um=f=>w?(a,b,c)=>w(f(a,b,c)):f,b=s=>s<0&&p.bein2||p.bein;return p.k={ru:um(rumpfKarte(p.H,p.L,p)),bein:s=>um((b(s).A?beinFest:beinKarte)(p.H,b(s),s)),fuss:s=>um(fussKarte(p.H,b(s),s)),arm:s=>um(armKarte(s<0&&p.arm2||p.arm,s))}}
 // Schulter im Raum; hebt sich, wenn der Arm nach oben geht (0 bis 1)
 const schulter=(H,L,heb=0,vor=0)=>rumpfKarte(H,L)(136+heb*11,-6+vor,61-heb*5);
 
 /* ---------- Männchen: z.p = {H,L,bein,arm} ---------- */
 const GRIFF=[211,0,-4];
-function mann(W,z){const{teil,schlauch}=W,ru=()=>rumpfKarte(z.p.H,z.p.L);
+function mann(W,z){const{teil,schlauch}=W,ru=()=>karten(z.p).ru;
  teil('rumpf',F.haut,56,73,ru);teil('hals',F.haut,16,41,ru);teil('kopf',F.haut,84,97,ru,{deckel:.6});teil('becken',F.hose,28,57,ru,{deckel:4});
- for(const s of[1,-1]){const g=()=>beinKarte(z.p.H,z.p.bein,s),A=()=>armKarte(z.p.arm,s);
-  teil('bein',F.haut,110,49,g);teil('hose',F.hose,34,49,g,{deckel:.5});teil('fuss',F.haut,48,41,()=>fussKarte(z.p.H,z.p.bein,s),{deckel:2.5});
+ for(const s of[1,-1]){const g=()=>karten(z.p).bein(s),A=()=>karten(z.p).arm(s);
+  teil('bein',F.haut,110,49,g);teil('hose',F.hose,34,49,g,{deckel:.5});teil('fuss',F.haut,48,41,()=>karten(z.p).fuss(s),{deckel:2.5});
   teil('arm',F.haut,84,41,A);teil('band',F.hose,8,33,A,{deckel:.4});
   // Faust: Handteller, vier Finger, Daumen
   const quer=()=>{const a=A();return sub(a(190,1,0),a(190,0,0))},st=(l,r,o)=>schlauch(()=>{const f=A();return l.map(x=>f(...x))},r,F.haut,o);
@@ -169,13 +179,13 @@ const phase=s=>{s%=4.2;const t=s<1.2?s/1.2:s<1.7?1:s<3.8?1-(s-1.7)/2.1:0;return 
 // bau(W) legt Figur und Gerät an und gibt {setz(e), blick} zurück; e = Übung aus dem Katalog, k = Anspannung
 function start(box,bau,e,k,opt={}){const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label','Bewegung: '+e.n+', drehbar');
  const gl=cv.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:!!opt.foto});if(!gl||!gl.getExtension('OES_element_index_uint'))return null;
- const N=netz(),z={},U=bau(werk(N),z),START=U.blick||[.42,.13];U.setz(0);const{D,idx,T,gruppen}=N.fest(),dyn=[],eck=[],turm=[[1e9,-1e9],[1e9,-1e9]];
+ const N=netz(),z={},U=bau(werk(N),z),START=U.blick||[.42,.13];U.setz(0);const{D,idx,T,gruppen}=N.fest(),dyn=[],eck=[],turm=[0,1,2].map(()=>[[1e9,-1e9],[1e9,-1e9]]);
  // Einmal durchspielen: Was bewegt sich, wie weit reicht alles, wo steht der Turm
  {const alt=D.slice(),ri=[];for(let i=0;i<6;i++)for(let j=0;j<12;j++){const n=(-75+i*30)*R,w=j*30*R;ri.push([Math.cos(n)*Math.cos(w),Math.sin(n),Math.cos(n)*Math.sin(w),-1e9])}
-  for(const s of[0,.5,1]){U.setz(s);for(const t of T)N.rechne(t);for(let i=0;i<D.length;i+=FE)for(const r of ri){const q=D[i]*r[0]+D[i+1]*r[1]+D[i+2]*r[2];if(q>r[3]){r[3]=q;r.e=[D[i],D[i+1],D[i+2]]}}
+  for(const s of[0,.25,.5,.75,1]){U.setz(s);for(const t of T)N.rechne(t);for(let i=0;i<D.length;i+=FE)for(const r of ri){const q=D[i]*r[0]+D[i+1]*r[1]+D[i+2]*r[2];if(q>r[3]){r[3]=q;r.e=[D[i],D[i+1],D[i+2]]}}
    for(const t of T)if(!t.dyn)for(let i=t.o*FE;i<(t.o+t.n*t.m)*FE;i+=FE)if(Math.abs(D[i]-alt[i])+Math.abs(D[i+1]-alt[i+1])+Math.abs(D[i+2]-alt[i+2])>.01){t.dyn=1;break}}
-  for(const r of ri)eck.push(r.e);dyn.push(...T.filter(t=>t.dyn));for(const t of T)if(t.gr)for(let i=t.o*FE;i<(t.o+t.n*t.m)*FE;i+=FE)[0,2].forEach((k,n)=>{turm[n][0]=Math.min(turm[n][0],D[i+k]);turm[n][1]=Math.max(turm[n][1],D[i+k])})}
- const tv=[(turm[0][0]+turm[0][1])/2-U.mitte[0],(turm[1][0]+turm[1][1])/2-U.mitte[1]],hatTurm=gruppen[1][1]>0,turmW=Math.atan2(tv[0],tv[1]),turmB=Math.atan(105/Math.hypot(...tv));
+  for(const r of ri)eck.push(r.e);dyn.push(...T.filter(t=>t.dyn));for(const t of T)if(t.gr)for(let i=t.o*FE;i<(t.o+t.n*t.m)*FE;i+=FE)[0,2].forEach((k,n)=>{const q=turm[t.gr][n];q[0]=Math.min(q[0],D[i+k]);q[1]=Math.max(q[1],D[i+k])})}
+ const tuerme=[1,2].filter(n=>gruppen[n][1]).map(n=>{const v=[0,1].map(i=>(turm[n][i][0]+turm[n][i][1])/2-U.mitte[i]);return{n,w:Math.atan2(v[0],v[1]),b:Math.atan(105/Math.hypot(...v))}});
  const mitte=[0,1,2].map(i=>(Math.min(...eck.map(q=>q[i]))+Math.max(...eck.map(q=>q[i])))/2);
  let u,A;const bild=tusche(e.h,e.s);
  function auf(){const s=(a,q)=>{const x=gl.createShader(a);gl.shaderSource(x,q);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(x));return x},pr=gl.createProgram();gl.attachShader(pr,s(gl.VERTEX_SHADER,VS));gl.attachShader(pr,s(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
@@ -197,17 +207,17 @@ function start(box,bau,e,k,opt={}){const cv=document.createElement('canvas');cv.
   // Umriss wie mit dem Stift: etwas größere Hülle, von der nur die Rückseite zu sehen ist
   const teil=n=>{const[i,k]=gruppen[n];gl.cullFace(gl.FRONT);gl.uniform1f(A.h,3.3*ma);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,i*4);gl.cullFace(gl.BACK);gl.uniform1f(A.h,0);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,i*4)};
   gl.uniform1f(A.o,1);teil(0);
-  // Steht der Turm vor der Figur, wird er durchsichtig
-  let ab=hatTurm?Math.abs(Math.atan2(Math.sin(gier-turmW),Math.cos(gier-turmW))):9;const o=.14+.86*Math.max(0,Math.min(1,(ab-turmB)/.25));
-  if(hatTurm&&o<1){gl.colorMask(false,false,false,false);teil(1);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(A.o,o)}
-  if(hatTurm)teil(1);gl.disable(gl.BLEND);gl.depthFunc(gl.LESS)}
+  // Steht ein Turm vor der Figur, wird er durchsichtig
+  for(const t of tuerme){const ab=Math.abs(Math.atan2(Math.sin(gier-t.w),Math.cos(gier-t.w))),o=.14+.86*Math.max(0,Math.min(1,(ab-t.b)/.25));
+   if(o<1){gl.colorMask(false,false,false,false);teil(t.n);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
+   gl.uniform1f(A.o,o);teil(t.n);gl.disable(gl.BLEND);gl.depthFunc(gl.LESS)}}
  const dreh=(x,y)=>{gier-=x*.0095;nick=Math.max(-.06,Math.min(1.25,nick+y*.007))};
  cv.style.touchAction='none';cv.style.cursor='grab';
  cv.addEventListener('pointerdown',e=>{if(zieht)return;zieht=[e.pointerId,e.clientX,e.clientY];ruck=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}cv.style.cursor='grabbing';opt.beruehrt?.()});
  cv.addEventListener('pointermove',e=>{if(zieht?.[0]!==e.pointerId)return;const x=e.clientX-zieht[1];dreh(x,e.clientY-zieht[2]);ruck=x;zieht=[e.pointerId,e.clientX,e.clientY]});
  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(zieht?.[0]===e.pointerId){zieht=null;cv.style.cursor='grab'}});
  const ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
- const lauf=j=>{if(!cv.isConnected)return;if(!zieht&&Math.abs(ruck)>.2){dreh(ruck,0);ruck*=.9}mal(ruhig?1:phase((j-t0)/1000));raf=requestAnimationFrame(lauf)};if(!opt.foto)raf=requestAnimationFrame(lauf);
+ const lauf=j=>{if(!cv.isConnected)return;if(!zieht&&Math.abs(ruck)>.2){dreh(ruck,0);ruck*=.9}mal(opt.zyk?ruhig?0:(j-t0)/1500%1:ruhig?1:phase((j-t0)/1000));raf=requestAnimationFrame(lauf)};if(!opt.foto)raf=requestAnimationFrame(lauf);
  return{cv,dreh,mal,ansicht(g,n){gier=g;nick=n;ruck=0},zurueck(){[gier,nick]=START;ruck=0},stop(){cancelAnimationFrame(raf);gl.getExtension('WEBGL_lose_context')?.loseContext();cv.remove()},zahl:()=>D.length/FE,bild}}
-return{start,F,add,sub,norm,mi,R,mann,rumpfKarte,beinKarte,beinZu,armKarte,armZu,armAus,schulter,GRIFF};
+return{start,F,add,sub,norm,mi,R,mann,rumpfKarte,karten,kreuz,beinKarte,beinZu,armKarte,armZu,armAus,schulter,GRIFF};
 })();

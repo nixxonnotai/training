@@ -117,7 +117,7 @@ function media(){const e=EX[cur()?.items[ei]?.ex],b=$('#media');if(!b||!e)return
  if(!ansicht){b.innerHTML=pic(e.n,'big');return}
  if(BEW.da(e)){b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';
   // Drehbare Fassung, wenn es sie gibt und das Gerät 3D kann, sonst flach
-  if(BEW3.da(e)&&BEW3.start(b,e,BEW.da(e).k,()=>$('.hint')?.remove())){b.className='dreh';return}
+  if(BEW3.da(e)&&BEW3.start(b,e,BEW.da(e).k,()=>$('.hint')?.remove(),BEW.da(e).zyk)){b.className='dreh';return}
   b.innerHTML='';BEW.start(b,e);return}
  if(!fig){b.innerHTML='<p class="soft">Die Figur lädt …</p>';holFigur().then(()=>{if(!ansicht||!sheet.open||!$('#media'))return;if(fig)media();else $('#media').innerHTML='<p class="soft" style="text-align:center">Die Figur ist noch nicht auf dem Gerät.<br>Öffne die App einmal mit Internet.</p>'});return}
  try{fig.lade(e.m,e.g,e);b.innerHTML='<span class="hint">Mit dem Finger drehen</span>';fig.start(b)}
