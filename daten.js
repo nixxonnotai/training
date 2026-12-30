@@ -1,6 +1,6 @@
 'use strict';
 // Speichern, Zusammenführen und Abgleich. S = Training (Format wie Version 1.x), J = Tagebuch (Ernährung, Messwerte, Ziele).
-const VERSION='2.3',KEY='training-v1',KEYJ='training-tagebuch-1';
+const VERSION='2.4',KEY='training-v1',KEYJ='training-tagebuch-1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{v=String(v??'').trim().replace(',','.');const n=Number(v);return v===''||!isFinite(n)||n<0?null:n};
 const iso=d=>new Date(d).toLocaleDateString('sv');
@@ -61,11 +61,13 @@ const rirVon=x=>x.k!=='w'&&Number.isInteger(x.rir)&&x.rir>=0&&x.rir<=5?{rir:x.ri
 function clean(s){ // nur bekannte Felder aus fremder Datei übernehmen
  if(!s||typeof s.id!=='string'||!zahl(s.start)||!zahl(s.end)||!Array.isArray(s.items))throw 0;
  return{id:s.id,plan:String(s.plan||''),name:String(s.name||'Training'),start:s.start,end:s.end,mod:zahl(s.mod)||s.end,items:s.items.map(i=>({ex:String(i.ex),sets:i.sets.map(x=>({k:x.k==='w'?'w':'a',kg:zahl(x.kg),reps:zahl(x.reps),done:true,...rirVon(x)})).filter(x=>x.reps)}))}}
+// Bis 2.0 kannte die App keine Reps in Reserve und hat sie beim Abgleich weggelassen. Bei gleichem Stand hier ergänzen.
+function rirNach(hier,fern){let n=0;const voll=s=>s.items.filter(i=>i.sets.some(x=>x.reps)),fv=voll(fern);voll(hier).forEach((i,k)=>{const f=fv[k],a=i.sets.filter(x=>x.reps);if(f?.ex!==i.ex||f.sets.length!==a.length)return;a.forEach((x,j)=>{const y=f.sets[j];if(x.rir==null&&y.rir!=null&&x.k===y.k&&x.kg===y.kg&&x.reps===y.reps){x.rir=y.rir;n++}})});return n}
 function merge(d){ // erst alles prüfen, dann übernehmen; liefert Zahl der Änderungen
  if(d?.app!=='training')throw Error('format');const inc=d.sessions.map(clean);let c=0;
  const plans=(d.plans||[]).map(p=>({id:String(p.id),name:String(p.name),items:p.items.map(i=>({ex:String(i.ex),w:Math.min(+i.w||0,20),a:Math.min(+i.a||0,20)}))}));
  for(const[k,t]of Object.entries(d.deleted||{}))S.deleted[k]=Math.max(+t||0,S.deleted[k]||0);
- for(const s of inc){const i=S.sessions.findIndex(x=>x.id===s.id);if(i<0){if(!S.deleted[s.id]){S.sessions.push(s);c++}}else if(s.mod>(S.sessions[i].mod||0)){S.sessions[i]=s;c++}}
+ for(const s of inc){const i=S.sessions.findIndex(x=>x.id===s.id);if(i<0){if(!S.deleted[s.id]){S.sessions.push(s);c++}}else if(s.mod>(S.sessions[i].mod||0)){S.sessions[i]=s;c++}else if(s.mod===S.sessions[i].mod&&rirNach(S.sessions[i],s))c++}
  const n=S.sessions.length;S.sessions=S.sessions.filter(s=>!S.deleted[s.id]);c+=n-S.sessions.length;
  const newer=plans.length&&(+d.planTs||0)>S.planTs;
  for(const[k,v]of Object.entries(d.ex||{}))if(newer||!Object.hasOwn(S.ex,k))S.ex[k]=d.ziel59?String(v):neuesZiel(String(v));
